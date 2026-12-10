@@ -55,7 +55,9 @@ A4 297mm
 
 ## 下载即用（推荐，给不想折腾的人）
 
-到 [Releases](https://github.com/coco1652/invoice-imposer/releases/latest) 下载 **`发票拼版打印.exe`**，放到任意文件夹（桌面也行），双击打开。
+到 [Releases](https://github.com/coco1652/invoice-imposer/releases/latest) 下载 **`invoice-imposer-v*-win64.exe`**，放到任意文件夹（桌面也行），双击打开。
+
+> 文件名是英文的，因为 GitHub 的 Release 附件不支持中文名（会被强制改成 `default.exe`）。程序本身是中文界面，窗口标题是「发票拼版打印」。
 
 不需要装 Python，不需要装依赖，不写注册表，删掉文件就是卸载。
 
@@ -71,7 +73,7 @@ A4 297mm
 **校验文件完整性**（可选）：同目录 `sha256.txt` 里有官方校验值。
 
 ```powershell
-Get-FileHash .\发票拼版打印.exe -Algorithm SHA256
+Get-FileHash .\invoice-imposer-v0.2.0-win64.exe -Algorithm SHA256
 ```
 
 ## 从源码运行（给开发者和被误报拦住的用户）

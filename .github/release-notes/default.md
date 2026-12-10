@@ -1,6 +1,9 @@
 ## 绿色免安装
 
-下载下面的 **发票拼版打印.exe**，放到任意文件夹（桌面也行），双击打开。
+下载下面的 **`invoice-imposer-v*-win64.exe`**，放到任意文件夹（桌面也行），双击打开。
+
+> 文件名是英文的：GitHub 的 Release 附件不支持中文名，非 ASCII 会被强制改成 `default.exe`。
+> 程序本身是中文界面，窗口标题是「发票拼版打印」。
 不需要装 Python，不需要装任何依赖，不写注册表，删掉文件就是卸载。
 
 **首次运行会有两个拦截，都是正常的：**
@@ -15,7 +18,7 @@
 同目录 `sha256.txt` 里有官方校验值：
 
 ```powershell
-Get-FileHash .\发票拼版打印.exe -Algorithm SHA256
+Get-FileHash .\invoice-imposer-v*-win64.exe -Algorithm SHA256
 ```
 
 ### 系统要求
