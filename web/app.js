@@ -16,6 +16,7 @@
     marginNum: $("marginNum"),
     scaleNote: $("scaleNote"),
     btnUpdate: $("btnUpdate"),
+    autoUpdate: $("autoUpdate"),
     btnGenerate: $("btnGenerate"),
     btnClear: $("btnClear"),
     status: $("status"),
@@ -531,9 +532,13 @@
   })();
 
   /* ------------------------------------------------------------ 检查更新
-     点一下才请求 GitHub，程序不会后台联网。
-     有新版：按钮变橙色、文字改成「有新版本可更新」，再点打开发布页。 */
+     默认启动时静默查一次（每天最多一次），有新版本按钮自己变橙。
+     手动点按钮永远强制重新查。可在说明窗里关掉自动检查。 */
+  var UPDATE_AUTO_KEY = "fapiao.update.auto";
+  var UPDATE_CACHE_KEY = "fapiao.update.cache";
+  var UPDATE_DAY_MS = 24 * 3600 * 1000;
   var updateState = "idle";       // idle | checking | available | done | failed
+  var latestTag = "";             // 检查到的最新版本号，用来拼 exe 直达地址
 
   function setUpdateButton(state, text) {
     updateState = state;
@@ -542,10 +547,41 @@
     el.btnUpdate.disabled = state === "checking";
   }
 
-  function checkUpdate() {
+  function autoEnabled() {
+    return localStorage.getItem(UPDATE_AUTO_KEY) !== "0";
+  }
+
+  function readUpdateCache() {
+    try { return JSON.parse(localStorage.getItem(UPDATE_CACHE_KEY) || "null"); }
+    catch (e) { return null; }
+  }
+
+  function showUpdateResult(data, silent) {
+    latestTag = data.latest || "";
+    if (data.has_update) {
+      setUpdateButton("available", "有新版本可更新 " + data.latest);
+      if (!silent) toast("发现新版本 " + data.latest + "，再点按钮直接下载");
+    } else {
+      setUpdateButton("done", "已是最新版本");
+      if (!silent) toast("当前已是最新版本 " + data.current);
+    }
+    try {
+      localStorage.setItem(UPDATE_CACHE_KEY, JSON.stringify({
+        at: Date.now(), latest: data.latest, has_update: data.has_update
+      }));
+    } catch (e) {}
+  }
+
+  function checkUpdate(silent) {
     if (updateState === "checking") return;
-    if (updateState === "available") {
-      fetch("/api/open-release", { method: "POST" })
+
+    /* 有新版本时，再点一次 = 直接下载最新版 exe */
+    if (updateState === "available" && !silent) {
+      fetch("/api/open-release", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tag: latestTag })
+      })
         .then(function (res) { return res.json(); })
         .then(function (data) {
           if (!data.ok) toast(data.error || "没能打开浏览器", true);
@@ -560,24 +596,44 @@
       .then(function (data) {
         if (!data.ok) {
           setUpdateButton("failed", "检查失败，重试");
-          toast(data.error || "检查失败", true);
+          if (!silent) toast(data.error || "检查失败", true);
           return;
         }
-        if (data.has_update) {
-          setUpdateButton("available", "有新版本可更新 " + data.latest);
-          toast("发现新版本 " + data.latest + "，再点按钮打开发布页");
-        } else {
-          setUpdateButton("done", "已是最新版本");
-          toast("当前已是最新版本 " + data.current);
-        }
+        showUpdateResult(data, silent);
       })
       .catch(function () {
         setUpdateButton("failed", "检查失败，重试");
-        toast("连不上 GitHub，请稍后再试", true);
+        if (!silent) toast("连不上 GitHub，请稍后再试", true);
       });
   }
 
-  el.btnUpdate.addEventListener("click", checkUpdate);
+  el.btnUpdate.addEventListener("click", function () { checkUpdate(false); });
+
+  /* 说明窗里的开关 */
+  if (el.autoUpdate) {
+    el.autoUpdate.checked = autoEnabled();
+    el.autoUpdate.addEventListener("change", function () {
+      localStorage.setItem(UPDATE_AUTO_KEY, el.autoUpdate.checked ? "1" : "0");
+      if (!el.autoUpdate.checked) {
+        try { localStorage.removeItem(UPDATE_CACHE_KEY); } catch (e) {}
+        setUpdateButton("idle", "检查更新");
+      }
+      toast(el.autoUpdate.checked ? "已开启启动检查" : "已关闭启动检查");
+    });
+  }
+
+  /* 启动时：先用昨天的缓存把按钮点亮，再按天静默复查 */
+  (function initUpdate() {
+    if (!autoEnabled()) return;
+    var cache = readUpdateCache();
+    if (cache && cache.has_update) {
+      latestTag = cache.latest || "";
+      setUpdateButton("available", "有新版本可更新 " + cache.latest);
+    }
+    if (!cache || Date.now() - cache.at > UPDATE_DAY_MS) {
+      setTimeout(function () { checkUpdate(true); }, 900);
+    }
+  })();
 
   /* ------------------------------------------------------------ 心跳与退出 */
   function heartbeat() {

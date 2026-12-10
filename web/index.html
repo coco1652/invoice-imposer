@@ -14,7 +14,7 @@
     <div class="brand">
       <span class="logo" aria-hidden="true"></span>
       <div>
-        <h1>发票拼版打印 <span class="ver">v0.2.1</span></h1>
+        <h1>发票拼版打印 <span class="ver">v0.2.2</span></h1>
         <p>多张发票拼成 A4 双联，一页两张，对半裁开即可报销</p>
         <p class="meta">by coco · Two invoices per A4 sheet, exactly as they are — no cropping, no stretching, fully offline.</p>
       </div>
@@ -108,7 +108,7 @@
 <div class="modal-mask" id="helpMask" hidden>
   <div class="modal help" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1">
     <div class="modal-head">
-      <h3 id="helpTitle">发票拼版打印 <span class="ver">v0.2.1</span></h3>
+      <h3 id="helpTitle">发票拼版打印 <span class="ver">v0.2.2</span></h3>
       <button class="modal-close" id="helpClose" type="button" aria-label="关闭">×</button>
     </div>
 
@@ -134,7 +134,7 @@
 
         <ul class="facts">
           <li><span>作者</span>coco</li>
-          <li><span>版本</span>v0.2.1</li>
+          <li><span>版本</span>v0.2.2</li>
           <li><span>形态</span>绿色免安装，双击即用</li>
           <li><span>联网</span>程序本身不联网</li>
           <li><span>收费</span>免费，无会员</li>
@@ -175,7 +175,7 @@
           <li><b>图章不丢</b>：电子发票的红色专用章、右侧竖排「下载次数」标签常是 PDF 注释，
               直接嵌入会消失，所以先烘焙成页面内容再嵌入</li>
           <li><b>奇数张</b>：末页下半联留空，不补白页、不居中凑数</li>
-          <li><b>不联网</b>：程序只绑定 <code>127.0.0.1</code>，不上传、不统计、不加载任何外部资源。<b>只有你点「检查更新」时</b>才会访问 GitHub，且只下载版本号、不上传任何数据</li>
+          <li><b>联网范围</b>：程序只绑定 <code>127.0.0.1</code>，不上传、不统计、不加载任何外部资源。唯一例外是<b>更新检查</b>——默认每天启动时查一次 GitHub 的版本号，不上传任何数据；可在「更新日志」页关掉</li>
           <li><b>走干净</b>：关闭页面即退出服务并删除临时文件，不留后台进程</li>
         </ul>
 
@@ -225,6 +225,38 @@
 
       <!-- ---------------------------------------------------- 更新日志 -->
       <section class="pane" data-pane="log" hidden>
+        <label class="check inline update-setting">
+          <input type="checkbox" id="autoUpdate" checked>
+          <span>启动时自动检查更新（每天最多一次，可在这里关闭）</span>
+        </label>
+
+        <section class="log-item">
+          <div class="log-head">
+            <b>v0.2.2</b>
+            <span>2026-12-10</span>
+            <em>版本后缀与自动更新</em>
+          </div>
+
+          <h4>新增</h4>
+          <ul>
+            <li><b>启动时自动检查更新</b>：每天最多一次，有新版本时顶栏按钮自己变橙，不用手动点</li>
+            <li>有新版本时点按钮<b>直接下载最新版 exe</b>，不跳发布页；地址按版本号拼出，不查 GitHub API</li>
+            <li>「更新日志」页新增开关，可随时关掉自动检查</li>
+          </ul>
+
+          <h4>改进</h4>
+          <ul>
+            <li>打包出来的 exe 名称带上版本号（如 <code>发票拼版打印-0.2.2.exe</code>），和发布附件的命名一致</li>
+            <li>版本号只从 <code>config.py</code> 读一处，spec 里不再写死名字</li>
+            <li>检查结果本地缓存一天，重复打开不会反复请求 GitHub</li>
+          </ul>
+
+          <h4>隐私</h4>
+          <ul>
+            <li>自动检查只向 GitHub 请求最新版本号，<b>不上传任何数据</b>；关掉后程序完全不联网</li>
+          </ul>
+        </section>
+
         <section class="log-item">
           <div class="log-head">
             <b>v0.2.1</b>

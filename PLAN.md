@@ -1,6 +1,6 @@
 # 本地发票拼版打印工具 —— 实现说明
 
-**v0.2.1 · by coco**
+**v0.2.2 · by coco**
 Two invoices per A4 sheet, exactly as they are — no cropping, no stretching, fully offline.
 
 > 目标：双击即用、完全本地、不上传外网，把 N 张发票 PDF 拼成 A4 纵向「上下两联」的单个 PDF，供预览、下载、打印。
@@ -162,7 +162,7 @@ y = 槽y + (槽高 - h) / 2                  # 垂直居中
 
 ## 5. 界面与版本
 
-- 顶栏显示 **v0.2.1**、作者 **coco**，以及一句英文简介
+- 顶栏显示 **v0.2.2**、作者 **coco**，以及一句英文简介
 - 右上角「使用说明」「更新日志」两个入口，打开同一个说明窗的不同分页
 
 ### 说明窗（v0.1.2）
@@ -183,13 +183,16 @@ y = 槽y + (槽高 - h) / 2                  # 垂直居中
 
 ### 5.1 检查更新（v0.2.1）
 
-- 顶栏常驻「检查更新」按钮，**只有点击才联网**，程序不会后台发起任何请求
+- 顶栏常驻「检查更新」按钮。**默认启动时静默查一次**（每天最多一次），有新版本按钮自己变橙；手动点永远强制重新查
 - `updater.py` 请求 `github.com/<repo>/releases/latest`，跟随 302 后从最终 URL 取 tag
   - 不用 `api.github.com`：国内常不通，匿名调用还有 60 次/小时限流
   - 读 Windows 系统代理注册表，Clash 之类开系统代理时能正常查
 - 版本比较用 `parse_version()`，只比前三位数字
+- 检查结果写 `localStorage`（`fapiao.update.cache`），当天内重复打开直接用缓存点亮按钮，
+  不重复请求；`fapiao.update.auto=0` 可关掉自动检查
 - 有新版本：按钮加 `.has-update` 变橙、文字改「有新版本可更新 vX.Y.Z」；再点调
-  `/api/open-release` 用 `os.startfile` 打开系统浏览器
+  `/api/open-release` 用 `os.startfile` 打开**exe 直达下载地址**
+  （`updater.download_url(tag)` 按固定命名拼出，不查 API；tag 用 `v\d+.\d+.\d+` 严格校验）
 - **不自动下载、不自动替换 exe**：绿色软件自替换要写 bat 延迟覆盖，是杀软高危行为，
   与「尽量不误报」的目标直接冲突
 

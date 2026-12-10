@@ -332,16 +332,27 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({"ok": True, **info})
 
     def _handle_open_release(self):
-        """用系统默认浏览器打开发布页（URL 是写死的常量，不接受客户端传参）。"""
+        """打开最新版 exe 的直达下载地址，点一下就开始下载。
+
+        客户端可以传 tag（来自检查结果或本地缓存）；不传则退回发布页。
+        tag 经过严格校验，拼出来的域名永远是自己的仓库。
+        """
+        try:
+            payload = json.loads(self._read_body(65536) or b"{}")
+        except Exception:
+            payload = {}
+        tag = payload.get("tag") or ""
+        url = updater.download_url(tag)
+
         try:
             if os.name == "nt":
-                os.startfile(config.RELEASES_LATEST_URL)     # noqa: S606 固定地址
+                os.startfile(url)                       # noqa: S606 只打开自己仓库的固定地址
             else:
                 import subprocess
-                subprocess.Popen(["xdg-open", config.RELEASES_LATEST_URL])
+                subprocess.Popen(["xdg-open", url])
         except Exception:
             return self._error("没能打开浏览器，请手动访问 %s" % config.REPO_URL)
-        return self._json({"ok": True, "url": config.RELEASES_LATEST_URL})
+        return self._json({"ok": True, "url": url})
 
     # ------------------------------------------------------------ 拼版
     def _handle_merge(self):

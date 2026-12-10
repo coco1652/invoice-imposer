@@ -262,7 +262,7 @@ def main():
 
     # ---------------------------------------------------------- 版本一致
     print("\n[6] 版本一致性与说明窗")
-    check("后端版本 v0.2.1", config.APP_VERSION == "v0.2.1", config.APP_VERSION)
+    check("后端版本 v0.2.2", config.APP_VERSION == "v0.2.2", config.APP_VERSION)
     html = io.open(os.path.join(here, "web", "index.html"), encoding="utf-8").read()
     check("界面版本徽标与后端一致",
           ('<span class="ver">%s</span>' % config.APP_VERSION) in html)
@@ -349,7 +349,19 @@ def main():
     check("服务端注册了 /api/open-release", '"/api/open-release"' in srv_src)
     check("没有后台定时检查更新",
           "setInterval(checkUpdate" not in js and "checkUpdate()" not in js.split("el.btnUpdate.addEventListener")[1])
-    check("界面说明只有主动点击才联网", "只有你点「检查更新」时" in html)
+    check("说明窗有自动检查开关", 'id="autoUpdate"' in html)
+    check("说明里写明每天最多一次", "每天最多一次" in html)
+    check("启动时静默检查", "checkUpdate(true)" in js and "function initUpdate()" in js)
+    check("检查结果本地缓存", "UPDATE_CACHE_KEY" in js and "24 * 3600 * 1000" in js)
+    check("手动点击强制检查", "checkUpdate(false)" in js)
+    check("可关闭自动检查", 'localStorage.setItem(UPDATE_AUTO_KEY, el.autoUpdate.checked' in js)
+
+    check("能拼出 exe 直达下载地址",
+          updater.download_url("v0.2.5").endswith(
+              "/releases/download/v0.2.5/invoice-imposer-v0.2.5-win64.exe"),
+          updater.download_url("v0.2.5"))
+    check("非法 tag 退回发布页", updater.download_url("../evil") == config.RELEASES_LATEST_URL)
+    check("检查结果带 download_url", "download_url" in updater.check())
 
     # ---------------------------------------------------------- 结果
     print("\n" + "=" * 64)

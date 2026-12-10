@@ -7,8 +7,14 @@
 """
 
 import os
+import sys
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
+sys.path.insert(0, ROOT)
+from invoice_imposer import config  # noqa: E402
+
+# 本地产物也带版本后缀，和发布附件一致
+EXE_NAME = "发票拼版打印-" + config.APP_VERSION.lstrip("v")
 
 # 只带运行时真正要用的东西：页面、图标
 datas = [
@@ -46,7 +52,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="发票拼版打印",
+    name=EXE_NAME,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

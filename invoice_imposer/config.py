@@ -93,7 +93,7 @@ TMP_ROOT = os.path.join(tempfile.gettempdir(), "invoice_imposer")
 TMP_TTL = 24 * 3600                  # 秒：启动时清理超过 24 小时的旧会话目录
 
 APP_TITLE = "发票拼版打印"
-APP_VERSION = "v0.2.1"
+APP_VERSION = "v0.2.2"
 APP_AUTHOR = "coco"
 APP_TAGLINE = ("Two invoices per A4 sheet, exactly as they are. "
                "No cropping, no stretching, fully offline.")

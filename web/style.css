@@ -633,6 +633,15 @@ input[type="number"]:focus { outline: 2px solid var(--brand-soft); border-color:
   padding: 12px 20px;
   background: #fafbfc;
 }
+.update-setting {
+  margin: 0 0 16px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafbfc;
+}
+.update-setting span { font-size: 12.5px; }
+
 .help-foot .check { align-items: center; }
 .help-foot .check input { margin: 0; }
 .help-foot .check span { font-size: 12.5px; color: var(--muted); }

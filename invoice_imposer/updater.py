@@ -101,8 +101,20 @@ def latest_tag(timeout=None):
     return urllib.request.unquote(match.group(1))
 
 
+def download_url(tag):
+    """最新版 exe 的直达下载地址。
+
+    打包工作流固定把附件命名为 invoice-imposer-<tag>-win64.exe，
+    所以不需要再请求 GitHub API 查 asset 列表，拼出来即可。
+    """
+    if not re.fullmatch(r"v\d+\.\d+\.\d+", tag or ""):
+        return config.RELEASES_LATEST_URL
+    name = "invoice-imposer-%s-win64.exe" % tag
+    return "%s/releases/download/%s/%s" % (config.REPO_URL, tag, name)
+
+
 def check():
-    """返回 {current, latest, has_update, url}。"""
+    """返回 {current, latest, has_update, url, download_url}。"""
     latest = latest_tag()
     current = config.APP_VERSION
     return {
@@ -110,4 +122,5 @@ def check():
         "latest": latest,
         "has_update": parse_version(latest) > parse_version(current),
         "url": config.RELEASES_LATEST_URL,
+        "download_url": download_url(latest),
     }

@@ -49,7 +49,9 @@ jobs:
           $label = if ($isTag) { "${{ github.ref_name }}" } else { "ci-" + "${{ github.sha }}".Substring(0, 7) }
           $asset = "invoice-imposer-$label-win64.exe"
 
-          Copy-Item "dist/发票拼版打印.exe" "dist/$asset"
+          $built = Get-ChildItem "dist/*.exe" | Where-Object { $_.Name -notlike "invoice-imposer-*" } | Select-Object -First 1
+          if (-not $built) { throw "没有找到打包产物" }
+          Copy-Item $built.FullName "dist/$asset"
           $hash = (Get-FileHash -Algorithm SHA256 "dist/$asset").Hash.ToLower()
           $size = [math]::Round((Get-Item "dist/$asset").Length / 1MB, 1)
           "产物: $asset  体积: $size MB" | Out-Host
