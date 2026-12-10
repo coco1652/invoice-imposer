@@ -448,6 +448,12 @@ input[type="number"]:focus { outline: 2px solid var(--brand-soft); border-color:
   font-size: 13px;
 }
 
+.log-item + .log-item {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
+}
+
 .log-head {
   display: flex;
   align-items: baseline;

@@ -9,7 +9,12 @@ MM = 72.0 / 25.4                     # 1 mm = 2.83465 pt
 A4_W = 210 * MM                      # 595.276 pt
 A4_H = 297 * MM                      # 841.890 pt
 PER_PAGE = 2                         # 每张 A4 放 2 张发票（上下联）
+
+# A5 正好是 A4 对半分：210 × 148.5 mm。
+# 所以裁切线固定死在纸张水平正中（148.5mm），沿它裁开就是两张标准 A5。
+# 这个位置与「页面留白」无关 —— 留白只决定发票在半张 A5 里占多大，不移动裁切线。
 HALF_H = A4_H / 2.0                  # 148.5 mm
+CUT_LINE_MM = 148.5                  # 裁切线距纸张上边缘的固定距离
 
 # ---------------------------------------------------------------- 默认版式
 # 设计原则：不动发票的任何内容 —— 不裁剪、不拉伸、不放大。
@@ -44,7 +49,7 @@ TMP_ROOT = os.path.join(tempfile.gettempdir(), "invoice_imposer")
 TMP_TTL = 24 * 3600                  # 秒：启动时清理超过 24 小时的旧会话目录
 
 APP_TITLE = "发票拼版打印"
-APP_VERSION = "v0.1.0"
+APP_VERSION = "v0.1.1"
 APP_AUTHOR = "coco"
 APP_TAGLINE = ("Two invoices per A4 sheet, exactly as they are. "
                "No cropping, no stretching, fully offline.")

@@ -13,7 +13,7 @@
     <div class="brand">
       <span class="logo" aria-hidden="true"></span>
       <div>
-        <h1>发票拼版打印 <span class="ver">v0.1.0</span></h1>
+        <h1>发票拼版打印 <span class="ver">v0.1.1</span></h1>
         <p>多张发票拼成 A4 双联，一页两张，对半裁开即可报销</p>
         <p class="meta">by coco · Two invoices per A4 sheet, exactly as they are — no cropping, no stretching, fully offline.</p>
       </div>
@@ -52,7 +52,7 @@
   <section class="card">
     <div class="card-head">
       <h2><span class="step">2</span>版式参数</h2>
-      <span class="hint" id="geomHint"></span>
+      <span class="hint" id="geomHint">裁切线固定 148.5 mm · A4 对半 = 两张 A5</span>
     </div>
 
     <div class="opts">
@@ -70,7 +70,7 @@
     </div>
 
     <p class="opt-note" id="scaleNote"></p>
-    <p class="opt-note subtle">只做等比缩放和居中，不裁剪、不拉伸、不放大；PDF 自带的留白原样保留。留白设 0 才是 100% 原始尺寸，但打印机边缘可能吃字。</p>
+    <p class="opt-note subtle">A4 对半裁开就是两张 A5（210 × 148.5 mm），<b>裁切线永远钉在 148.5 mm 正中，不随留白移动</b>。留白只决定发票在半张里的大小：留白 0 时 100% 原大，留白越大缩得越小。全程只做等比缩放和居中，不裁剪、不拉伸、不放大，PDF 自带的留白原样保留。</p>
   </section>
 
   <div class="actions">
@@ -114,6 +114,33 @@
     <div class="modal-body">
       <section class="log-item">
         <div class="log-head">
+          <b>v0.1.1</b>
+          <span>2026-12-10</span>
+          <em>裁切线归位</em>
+        </div>
+
+        <h4>修复</h4>
+        <ul>
+          <li><b>裁切线位置</b>：单张发票是 A5，正好等于 A4 对半分，裁切线现在固定钉在纸张水平正中 <b>148.5 mm</b>，沿它裁开就是两张标准 A5。位置只由纸张高度决定，调「页面留白」不会再把线带走</li>
+          <li>裁切线加了一道几何自检：万一算出来不在正中，直接报错而不是画一条错位的线</li>
+          <li>虚线由 0.4pt 加粗到 0.5pt、颜色加深、线距加大，横贯整幅，打印后更容易对齐下刀</li>
+        </ul>
+
+        <h4>改进</h4>
+        <ul>
+          <li>版式说明不再写「每联 190 × 128.5 mm」这种容易误读的槽位尺寸，改成明确说明「A4 对半 = 两张 A5 210 × 148.5 mm，裁切线固定在 148.5 mm」</li>
+          <li>缩放提示同时给出 A5 发票与 210×140 发票在当前留白下的实际缩放比</li>
+          <li>冒烟测试新增裁切线锁定用例：留白 0 / 5 / 10 / 15 mm 下逐一核对线在 148.5 mm</li>
+        </ul>
+
+        <h4>已知限制</h4>
+        <ul>
+          <li>留白大于 0 时，A5 发票必然被等比缩小（半张只有 148.5 mm 高，留白只能从发票尺寸里让出来）。想 100% 原大就把留白设 0</li>
+        </ul>
+      </section>
+
+      <section class="log-item">
+        <div class="log-head">
           <b>v0.1.0</b>
           <span>2026-12-10</span>
           <em>首个版本</em>
@@ -145,7 +172,7 @@
       </section>
     </div>
 
-    <div class="modal-foot">发票拼版打印 v0.1.0 · by coco</div>
+    <div class="modal-foot">发票拼版打印 v0.1.1 · by coco</div>
   </div>
 </div>
 

@@ -71,19 +71,31 @@ def probe(path):
 
 
 def _draw_cut_line(page):
-    """在纸张水平中线上画裁切虚线 + 两端短刻度。"""
-    y = layout.cut_line_y()
-    grey = (0.62, 0.62, 0.62)
+    """在纸张水平正中画裁切虚线 + 两端短刻度。
+
+    位置固定死在 A4 的一半（148.5mm），与留白参数无关：
+    A5 正好是 A4 对半分，沿这条线裁开就是两张标准 A5。
+    这里用实际页面高度算，并断言结果确实在正中 —— 万一哪天版式改动
+    把线带偏了，宁可报错也不要画出一条位置不对的裁切线。
+    """
+    y = layout.cut_line_y(page.rect.height)
+    mid = config.A4_H / 2.0
+    if abs(y - mid) > 0.01:
+        raise PdfError("裁切线未落在 A4 正中（%.2fpt，应为 %.2fpt）" % (y, mid))
+
+    grey = (0.55, 0.55, 0.55)
+    # 横贯整幅（0 → 纸宽），保证裁的时候两头都看得见
     page.draw_line(
         pymupdf.Point(0, y),
         pymupdf.Point(config.A4_W, y),
-        color=grey, width=0.4, dashes="[3 3] 0",
+        color=grey, width=0.5, dashes="[4 4] 0",
     )
-    for x in (5.0, config.A4_W - 5.0):
+    # 两端各一个短竖刻度，标记落刀点
+    for x in (6.0, config.A4_W - 6.0):
         page.draw_line(
-            pymupdf.Point(x, y - 5),
-            pymupdf.Point(x, y + 5),
-            color=grey, width=0.7,
+            pymupdf.Point(x, y - 6),
+            pymupdf.Point(x, y + 6),
+            color=grey, width=0.8,
         )
 
 

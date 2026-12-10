@@ -73,22 +73,24 @@
     return (Math.abs(v - Math.round(v)) < 0.05 ? v.toFixed(0) : v.toFixed(1));
   }
 
+  /* A4 对半裁开 = 两张 A5，裁切线永远钉在 148.5mm，与留白无关 */
+  var HALF_MM = 148.5;
+
   function updateGeom() {
     var m = Math.max(0, Math.min(15, parseFloat(el.marginNum.value) || 0));
     var slotW = 210 - 2 * m;
-    var slotH = 148.5 - 2 * m;
+    var slotH = HALF_MM - 2 * m;
+    el.geomHint.textContent = "裁切线固定 " + HALF_MM + " mm · A4 对半 = 两张 A5";
     if (slotW <= 0 || slotH <= 0) {
-      el.geomHint.textContent = "留白过大";
-      el.scaleNote.textContent = "";
+      el.scaleNote.textContent = "留白过大，半张纸里放不下了";
       return;
     }
-    el.geomHint.textContent = "每联 " + mm(slotW) + " × " + mm(slotH) + " mm";
-    if (m === 0) {
-      el.scaleNote.textContent = "210×140mm 的发票：100% 原始大小，上下各留 4.25mm 白边";
-    } else {
-      var scale = Math.min(slotW / 210, slotH / 140);
-      el.scaleNote.textContent = "210×140mm 的发票：等比缩至 " + Math.round(scale * 100) + "%（留白越大缩得越小）";
-    }
+    var sA5 = Math.min(1, slotW / 210, slotH / HALF_MM);
+    var s140 = Math.min(1, slotW / 210, slotH / 140);
+    el.scaleNote.textContent =
+      "留白 " + mm(m) + "mm：A5 发票缩至 " + Math.round(sA5 * 100) + "%，" +
+      "210×140 发票缩至 " + Math.round(s140 * 100) + "%" +
+      (m === 0 ? "（100% 即原始大小）" : "（居中放置）");
   }
 
   function bindNumber(range, num) {
