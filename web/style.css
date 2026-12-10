@@ -100,6 +100,16 @@ h1, h2, h3, p { margin: 0; }
   white-space: nowrap;
 }
 .btn-mini:hover { border-color: var(--brand); color: var(--brand); }
+.btn-mini:disabled { opacity: .6; cursor: wait; }
+
+/* 检查更新：有新版本时变色，用户一眼能看到 */
+.btn-mini.has-update {
+  color: #b54708;
+  background: var(--warn-soft);
+  border-color: #f5c2a0;
+  font-weight: 500;
+}
+.btn-mini.has-update:hover { background: #fff3e0; border-color: var(--warn); color: #b54708; }
 
 .badge {
   font-size: 12px;

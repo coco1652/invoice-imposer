@@ -48,22 +48,8 @@ def band(page, k):
     return pymupdf.Rect(0, 0 if k == 0 else half, config.A4_W, half if k == 0 else config.A4_H)
 
 
-def cut_lines(page):
-    """找出页面上我们画的那条裁切虚线，返回它们的 y 坐标列表。
-
-    只认「横贯整幅 + 带虚线样式」的线段，发票自带的实线边框会被排除。
-    """
-    found = []
-    for d in page.get_drawings():
-        r = d["rect"]
-        dashes = d.get("dashes") or ""
-        if r.width > config.A4_W * 0.9 and r.height < 2.0 and dashes.strip() and "[] 0" not in dashes:
-            found.append(round(r.y0, 2))
-    return found
-
-
 def crossing_blocks(page, mid):
-    """跨越裁切线的文字块 —— 有的话说明裁一刀会把发票裁断。"""
+    """跨越 A4 中线的文字块 —— 有的话说明对折裁开会切断发票。"""
     out = []
     for b in page.get_text("blocks"):
         if b[4].strip() and b[1] < mid - 1.0 and b[3] > mid + 1.0:
@@ -186,44 +172,28 @@ def main():
         check("文字未被拉伸（横纵比例一致）", not distorted, "异常：" + "、".join(distorted) if distorted else "全部 1:1")
         doc.close()
 
-    # ---------------------------------------------------------- 裁切线
-    print("\n[3] 裁切线锁定 A4 正中")
-    check("裁切线距上边缘 148.5mm", abs(layout.cut_line_mm() - 148.5) < 0.01,
-          "%.2fmm" % layout.cut_line_mm())
-
-    top_half, bottom_half = layout.half_rects()
-    check("对半分 = 两张 210×148.5mm",
-          abs((top_half[3] - top_half[1]) / config.MM - 148.5) < 0.01
-          and abs((bottom_half[3] - bottom_half[1]) / config.MM - 148.5) < 0.01,
-          "上半 %.1f / 下半 %.1f mm"
-          % ((top_half[3] - top_half[1]) / config.MM, (bottom_half[3] - bottom_half[1]) / config.MM))
-    check("两半张在 148.5mm 处相接",
-          abs(top_half[3] - config.A4_H / 2) < 0.01 and abs(bottom_half[1] - config.A4_H / 2) < 0.01)
-
+    # ---------------------------------------------------------- 对折裁开
     mid = config.A4_H / 2
+    check("半张 A5 高度精确 148.5mm",
+          abs(config.HALF_H / config.MM - 148.5) < 0.01,
+          "%.2fmm" % (config.HALF_H / config.MM))
     if paths:
-        for m in (0, 5, 10, 15):
-            out = tmp("smoke_cut_%g.pdf" % m)
-            pdf_engine.impose(paths[:2], {"margin_mm": m, "cut_line": True}, out)
-            doc = pymupdf.open(out)
-            ys = cut_lines(doc[0])
-            check("留白 %gmm：画了且只画了一条裁切线" % m, len(ys) == 1, "找到 %d 条" % len(ys))
-            check("留白 %gmm：裁切线仍在 148.5mm" % m,
-                  bool(ys) and abs(ys[0] - mid) < 0.5,
-                  "%.2fmm" % (ys[0] / config.MM) if ys else "未找到")
-            cross = crossing_blocks(doc[0], mid)
-            check("留白 %gmm：没有发票被裁切线穿过" % m, not cross,
-                  "跨界：" + "、".join(cross) if cross else "干净")
-            doc.close()
-
-        out = tmp("smoke_cut_off.pdf")
-        pdf_engine.impose(paths[:2], {"margin_mm": 10, "cut_line": False}, out)
+        out = tmp("smoke_half.pdf")
+        pdf_engine.impose(paths[:2], {"margin_mm": 10}, out)
         doc = pymupdf.open(out)
-        check("关掉裁切线后不画线", not cut_lines(doc[0]))
+        cross = crossing_blocks(doc[0], mid)
+        check("对折后沿中线裁开不会切断发票", not cross,
+              "跨界：" + "、".join(cross) if cross else "干净")
+        check("输出里没有画任何辅助虚线",
+              not [d for d in doc[0].get_drawings()
+                   if d["rect"].width > config.A4_W * 0.9
+                   and d["rect"].height < 2.0
+                   and (d.get("dashes") or "").strip()
+                   and "[] 0" not in (d.get("dashes") or "")])
         doc.close()
 
     # ---------------------------------------------------------- 多页 / 奇数
-    print("\n[4] 多页与奇数张")
+    print("\n[3] 多页与奇数张")
     if len(paths) >= 3:
         multi = tmp("smoke_multi.pdf")
         src = pymupdf.open()
@@ -244,7 +214,7 @@ def main():
         doc.close()
 
     # ---------------------------------------------------------- 参数
-    print("\n[5] 留白参数")
+    print("\n[4] 留白参数")
     check("默认留白 10mm", abs(config.DEFAULTS["margin_mm"] - 10.0) < 0.001,
           "%.1fmm" % config.DEFAULTS["margin_mm"])
     if paths:
@@ -255,7 +225,7 @@ def main():
         check("留白越大缩得越小", s10["scale_min"] < s0["scale_min"])
 
     # ---------------------------------------------------------- 异常
-    print("\n[6] 异常处理")
+    print("\n[5] 异常处理")
     bad = tmp("smoke_bad.pdf")
     with open(bad, "wb") as fh:
         fh.write(b"this is not a pdf at all")
@@ -291,8 +261,8 @@ def main():
         check("空列表报中文错误", "没有" in exc.message, exc.message)
 
     # ---------------------------------------------------------- 版本一致
-    print("\n[7] 版本一致性与说明窗")
-    check("后端版本 v0.2.0", config.APP_VERSION == "v0.2.0", config.APP_VERSION)
+    print("\n[6] 版本一致性与说明窗")
+    check("后端版本 v0.2.1", config.APP_VERSION == "v0.2.1", config.APP_VERSION)
     html = io.open(os.path.join(here, "web", "index.html"), encoding="utf-8").read()
     check("界面版本徽标与后端一致",
           ('<span class="ver">%s</span>' % config.APP_VERSION) in html)
@@ -328,7 +298,7 @@ def main():
         check("许可是 MIT", "MIT License" in io.open(lic, encoding="utf-8").read())
 
     # ---------------------------------------------------------- 绿色版配套
-    print("\n[8] 绿色免安装配套")
+    print("\n[7] 绿色免安装配套")
     check("config 区分源码/打包两种形态", hasattr(config, "FROZEN"))
     check("源码运行时 FROZEN 为假", config.FROZEN is False)
     check("WEB_DIR 指向存在的目录", os.path.isdir(config.WEB_DIR))
@@ -359,6 +329,27 @@ def main():
         check("打包带版本信息", "version_info.txt" in text)
     check("有 CI 构建工作流",
           os.path.isfile(os.path.join(here, ".github", "workflows", "build.yml")))
+
+    # ---------------------------------------------------------- 检查更新
+    print("\n[8] 检查更新")
+    from invoice_imposer import updater
+
+    check("版本解析 v0.2.1 → (0,2,1)", updater.parse_version("v0.2.1") == (0, 2, 1))
+    check("版本解析带前缀也能读", updater.parse_version("release-v1.10.2") == (1, 10, 2))
+    check("新版本判定正确", updater.parse_version("v0.3.0") > updater.parse_version(config.APP_VERSION))
+    check("旧版本判定正确", not (updater.parse_version("v0.1.9") > updater.parse_version(config.APP_VERSION)))
+    check("只查 github.com，不查 api.github.com",
+          "api.github.com" not in config.RELEASES_LATEST_URL
+          and "github.com" in config.RELEASES_LATEST_URL)
+
+    check("前端有检查更新按钮", 'id="btnUpdate"' in html)
+    check("有新版本时按钮变色样式存在",
+          ".btn-mini.has-update" in io.open(os.path.join(here, "web", "style.css"), encoding="utf-8").read())
+    check("服务端注册了 /api/check-update", '"/api/check-update"' in srv_src)
+    check("服务端注册了 /api/open-release", '"/api/open-release"' in srv_src)
+    check("没有后台定时检查更新",
+          "setInterval(checkUpdate" not in js and "checkUpdate()" not in js.split("el.btnUpdate.addEventListener")[1])
+    check("界面说明只有主动点击才联网", "只有你点「检查更新」时" in html)
 
     # ---------------------------------------------------------- 结果
     print("\n" + "=" * 64)

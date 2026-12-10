@@ -54,10 +54,8 @@ A4_H = 297 * MM                      # 841.890 pt
 PER_PAGE = 2                         # 每张 A4 放 2 张发票（上下联）
 
 # A5 正好是 A4 对半分：210 × 148.5 mm。
-# 所以裁切线固定死在纸张水平正中（148.5mm），沿它裁开就是两张标准 A5。
-# 这个位置与「页面留白」无关 —— 留白只决定发票在半张 A5 里占多大，不移动裁切线。
+# 打印后对折一下，沿折痕裁开就是两张标准 A5。
 HALF_H = A4_H / 2.0                  # 148.5 mm
-CUT_LINE_MM = 148.5                  # 裁切线距纸张上边缘的固定距离
 
 # ---------------------------------------------------------------- 默认版式
 # 设计原则：不动发票的任何内容 —— 不裁剪、不拉伸、不放大。
@@ -65,7 +63,6 @@ CUT_LINE_MM = 148.5                  # 裁切线距纸张上边缘的固定距�
 # 只有「高度超过半页」的发票才会等比缩小到刚好放得下。
 DEFAULTS = {
     "margin_mm": 10.0,               # 四周留白，0 = 完全按发票原始尺寸放置
-    "cut_line": True,                # 是否绘制裁切虚线
 }
 
 MARGIN_RANGE = (0.0, 15.0)
@@ -96,7 +93,15 @@ TMP_ROOT = os.path.join(tempfile.gettempdir(), "invoice_imposer")
 TMP_TTL = 24 * 3600                  # 秒：启动时清理超过 24 小时的旧会话目录
 
 APP_TITLE = "发票拼版打印"
-APP_VERSION = "v0.2.0"
+APP_VERSION = "v0.2.1"
 APP_AUTHOR = "coco"
 APP_TAGLINE = ("Two invoices per A4 sheet, exactly as they are. "
                "No cropping, no stretching, fully offline.")
+
+# ---------------------------------------------------------------- 更新检测
+# 只查 github.com 的重定向（不吃 api.github.com 的限流，国内也更容易通）。
+# 仅当用户主动点「检查更新」时才会发起请求，程序不会后台联网。
+REPO_SLUG = "coco1652/invoice-imposer"
+REPO_URL = "https://github.com/%s" % REPO_SLUG
+RELEASES_LATEST_URL = "%s/releases/latest" % REPO_URL
+UPDATE_TIMEOUT = 6.0

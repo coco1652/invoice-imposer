@@ -32,34 +32,6 @@ def slot_rects(opts):
     return [top, bottom]
 
 
-def cut_line_y(page_h=None):
-    """裁切线所在的 y 坐标：纸张水平正中，固定不动。
-
-    A5 正好是 A4 对半分，所以这条线永远在 148.5mm 处，
-    **不接受任何参数来移动它** —— 留白再大也不会把线带走。
-    沿它裁开，得到的就是两张标准 A5。
-    """
-    h = config.A4_H if page_h is None else float(page_h)
-    return h / 2.0
-
-
-def cut_line_mm(page_h=None):
-    """裁切线距纸张上边缘的毫米数（恒为 148.5）。"""
-    return cut_line_y(page_h) / config.MM
-
-
-def half_rects():
-    """两张 A5 半张的范围（不含留白），用来解释「对半分」是什么。
-
-    返回 [(上 A5), (下 A5)]，各为 (x0, y0, x1, y1)。
-    """
-    mid = cut_line_y()
-    return [
-        (0.0, 0.0, config.A4_W, mid),
-        (0.0, mid, config.A4_W, config.A4_H),
-    ]
-
-
 def plan_slot(src_w, src_h, slot):
     """把一个发票页原样放进槽位，返回目标矩形。
 
@@ -95,8 +67,7 @@ def describe(opts):
     return {
         "page_mm": [round(config.A4_W / config.MM, 1), round(config.A4_H / config.MM, 1)],
         "slot_mm": [round((sx1 - sx0) / config.MM, 1), round((sy1 - sy0) / config.MM, 1)],
-        "half_mm": round(cut_line_mm(), 1),                 # 半张 A5 的高度
-        "half_box_mm": [round(config.A4_W / config.MM, 1), round(cut_line_mm(), 1)],
-        "cut_line_mm": round(cut_line_mm(), 1),             # 裁切线距上边缘，恒 148.5
+        "half_mm": round(config.HALF_H / config.MM, 1),      # 半张 A5 的高度，恒 148.5
+        "half_box_mm": [round(config.A4_W / config.MM, 1), round(config.HALF_H / config.MM, 1)],
         "margin_mm": round(opts["margin_mm"], 1),
     }

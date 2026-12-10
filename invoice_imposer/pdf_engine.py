@@ -70,35 +70,6 @@ def probe(path):
         doc.close()
 
 
-def _draw_cut_line(page):
-    """在纸张水平正中画裁切虚线 + 两端短刻度。
-
-    位置固定死在 A4 的一半（148.5mm），与留白参数无关：
-    A5 正好是 A4 对半分，沿这条线裁开就是两张标准 A5。
-    这里用实际页面高度算，并断言结果确实在正中 —— 万一哪天版式改动
-    把线带偏了，宁可报错也不要画出一条位置不对的裁切线。
-    """
-    y = layout.cut_line_y(page.rect.height)
-    mid = config.A4_H / 2.0
-    if abs(y - mid) > 0.01:
-        raise PdfError("裁切线未落在 A4 正中（%.2fpt，应为 %.2fpt）" % (y, mid))
-
-    grey = (0.55, 0.55, 0.55)
-    # 横贯整幅（0 → 纸宽），保证裁的时候两头都看得见
-    page.draw_line(
-        pymupdf.Point(0, y),
-        pymupdf.Point(config.A4_W, y),
-        color=grey, width=0.5, dashes="[4 4] 0",
-    )
-    # 两端各一个短竖刻度，标记落刀点
-    for x in (6.0, config.A4_W - 6.0):
-        page.draw_line(
-            pymupdf.Point(x, y - 6),
-            pymupdf.Point(x, y + 6),
-            color=grey, width=0.8,
-        )
-
-
 def impose(paths, opts, out_path):
     """把 paths 里的所有页面按顺序两两拼到 A4 上，写出到 out_path。
 
@@ -157,8 +128,6 @@ def impose(paths, opts, out_path):
                     entry["doc"], entry["pno"],
                     keep_proportion=True,
                 )
-            if opts["cut_line"]:
-                _draw_cut_line(target)
 
         out.set_metadata({
             "title": "发票拼版 %s" % time.strftime("%Y-%m-%d %H:%M"),

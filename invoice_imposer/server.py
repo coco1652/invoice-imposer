@@ -15,7 +15,7 @@ import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import config, layout, pdf_engine
+from . import config, layout, pdf_engine, updater
 
 MIME = {
     ".html": "text/html; charset=utf-8",
@@ -168,6 +168,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._handle_remove()
             if path == "/api/open":
                 return self._handle_open()
+            if path == "/api/check-update":
+                return self._handle_check_update()
+            if path == "/api/open-release":
+                return self._handle_open_release()
             return self._error("接口不存在", 404)
         except Exception:
             traceback.print_exc()
@@ -316,6 +320,29 @@ class Handler(BaseHTTPRequestHandler):
             return self._error("没能调起系统程序，请改用「下载 PDF」")
         return self._json({"ok": True})
 
+    # ------------------------------------------------------------ 检查更新
+    def _handle_check_update(self):
+        """只有用户点「检查更新」才会走到这里 —— 全程序唯一的对外请求。"""
+        try:
+            info = updater.check()
+        except updater.UpdateError as exc:
+            return self._error(exc.message, 502)
+        except Exception as exc:
+            return self._error("检查更新失败：%s" % exc, 502)
+        return self._json({"ok": True, **info})
+
+    def _handle_open_release(self):
+        """用系统默认浏览器打开发布页（URL 是写死的常量，不接受客户端传参）。"""
+        try:
+            if os.name == "nt":
+                os.startfile(config.RELEASES_LATEST_URL)     # noqa: S606 固定地址
+            else:
+                import subprocess
+                subprocess.Popen(["xdg-open", config.RELEASES_LATEST_URL])
+        except Exception:
+            return self._error("没能打开浏览器，请手动访问 %s" % config.REPO_URL)
+        return self._json({"ok": True, "url": config.RELEASES_LATEST_URL})
+
     # ------------------------------------------------------------ 拼版
     def _handle_merge(self):
         try:
@@ -337,8 +364,6 @@ class Handler(BaseHTTPRequestHandler):
 
         options = dict(config.DEFAULTS)
         incoming = payload.get("options") or {}
-        if "cut_line" in incoming:
-            options["cut_line"] = bool(incoming["cut_line"])
         if "margin_mm" in incoming:
             try:
                 value = float(incoming["margin_mm"])

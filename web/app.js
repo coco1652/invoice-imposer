@@ -14,8 +14,8 @@
     geomHint: $("geomHint"),
     marginRange: $("marginRange"),
     marginNum: $("marginNum"),
-    cutLine: $("cutLine"),
     scaleNote: $("scaleNote"),
+    btnUpdate: $("btnUpdate"),
     btnGenerate: $("btnGenerate"),
     btnClear: $("btnClear"),
     status: $("status"),
@@ -71,8 +71,7 @@
   /* ------------------------------------------------------------ 参数 */
   function readOptions() {
     return {
-      margin_mm: parseFloat(el.marginNum.value) || 0,
-      cut_line: el.cutLine.checked
+      margin_mm: parseFloat(el.marginNum.value) || 0
     };
   }
 
@@ -80,14 +79,14 @@
     return (Math.abs(v - Math.round(v)) < 0.05 ? v.toFixed(0) : v.toFixed(1));
   }
 
-  /* A4 对半裁开 = 两张 A5，裁切线永远钉在 148.5mm，与留白无关 */
+  /* A4 对半 = 两张 A5（210 × 148.5mm），与留白无关 */
   var HALF_MM = 148.5;
 
   function updateGeom() {
     var m = Math.max(0, Math.min(15, parseFloat(el.marginNum.value) || 0));
     var slotW = 210 - 2 * m;
     var slotH = HALF_MM - 2 * m;
-    el.geomHint.textContent = "裁切线固定 " + HALF_MM + " mm · A4 对半 = 两张 A5";
+    el.geomHint.textContent = "A4 对半 = 两张 A5 · 210 × " + HALF_MM + " mm";
     if (slotW <= 0 || slotH <= 0) {
       el.scaleNote.textContent = "留白过大，半张纸里放不下了";
       return;
@@ -530,6 +529,55 @@
       showHelp("intro");
     }
   })();
+
+  /* ------------------------------------------------------------ 检查更新
+     点一下才请求 GitHub，程序不会后台联网。
+     有新版：按钮变橙色、文字改成「有新版本可更新」，再点打开发布页。 */
+  var updateState = "idle";       // idle | checking | available | done | failed
+
+  function setUpdateButton(state, text) {
+    updateState = state;
+    el.btnUpdate.textContent = text;
+    el.btnUpdate.classList.toggle("has-update", state === "available");
+    el.btnUpdate.disabled = state === "checking";
+  }
+
+  function checkUpdate() {
+    if (updateState === "checking") return;
+    if (updateState === "available") {
+      fetch("/api/open-release", { method: "POST" })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (!data.ok) toast(data.error || "没能打开浏览器", true);
+        })
+        .catch(function () { toast("没能打开浏览器", true); });
+      return;
+    }
+
+    setUpdateButton("checking", "检查中…");
+    fetch("/api/check-update", { method: "POST" })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (!data.ok) {
+          setUpdateButton("failed", "检查失败，重试");
+          toast(data.error || "检查失败", true);
+          return;
+        }
+        if (data.has_update) {
+          setUpdateButton("available", "有新版本可更新 " + data.latest);
+          toast("发现新版本 " + data.latest + "，再点按钮打开发布页");
+        } else {
+          setUpdateButton("done", "已是最新版本");
+          toast("当前已是最新版本 " + data.current);
+        }
+      })
+      .catch(function () {
+        setUpdateButton("failed", "检查失败，重试");
+        toast("连不上 GitHub，请稍后再试", true);
+      });
+  }
+
+  el.btnUpdate.addEventListener("click", checkUpdate);
 
   /* ------------------------------------------------------------ 心跳与退出 */
   function heartbeat() {
