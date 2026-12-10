@@ -60,7 +60,7 @@ Two invoices per A4 sheet, exactly as they are — no cropping, no stretching, f
 | 层 | 选择 | 理由 |
 |---|---|---|
 | 语言 | Python 3.13（本机已有） | 无编译步骤 |
-| PDF 引擎 | **PyMuPDF 1.28**（锁定 `>=1.24,<2.0`） | 2.x 会连带安装 onnxruntime/numpy，虚拟环境从 70 MB 涨到 252 MB |
+| PDF 引擎 | **PyMuPDF 1.28.2**（精确锁定） | 2.x 会连带安装 onnxruntime/numpy，虚拟环境从 70 MB 涨到 252 MB |
 | Web 服务 | 标准库 `http.server.ThreadingHTTPServer` | 零框架依赖 |
 | 前端 | 原生 HTML + CSS + JS（无构建、无 CDN） | 完全离线可用 |
 | 预览 | 浏览器内置 PDF 阅读器（`<iframe>`） | 不打包 PDF.js |

@@ -62,24 +62,23 @@ jobs:
 
       - name: 发布到 Release
         if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            dist/发票拼版打印.exe
-            dist/sha256.txt
-          fail_on_unmatched_files: true
-          append_body: true
-          body: |
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          # 用 tag 的注释当标题，例如「v0.2.0 绿色免安装」
+          $title = (git tag -l --format='%(contents:subject)' $tag).Trim()
+          if (-not $title) { $title = $tag }
+          $notes = ".github/release-notes/$tag.md"
+          if (-not (Test-Path $notes)) { $notes = ".github/release-notes/default.md" }
 
-            ---
-
-            ### 下载即用（Windows 64 位）
-
-            下载下面的 **发票拼版打印.exe**，放到任意文件夹（桌面也行），双击打开。
-            不需要安装 Python，不需要装任何依赖。
-
-            校验值在同目录的 `sha256.txt` 里，可在 PowerShell 里核对：
-
-            ```powershell
-            Get-FileHash .\发票拼版打印.exe -Algorithm SHA256
-            ```
+          git fetch --tags --force 2>$null | Out-Null
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title $title --notes-file $notes
+          }
+          # softprops/action-gh-release 会把中文文件名降级成 default.exe，
+          # 这里改用 gh 上传，文件名能原样保留
+          gh release upload $tag "dist/发票拼版打印.exe" "dist/sha256.txt" --clobber
+          "已发布：$title"

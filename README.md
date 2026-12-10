@@ -83,7 +83,7 @@ git clone https://github.com/coco1652/invoice-imposer.git
 cd invoice-imposer
 ```
 
-1. 双击 **`安装依赖.bat`**（只装 PyMuPDF，锁 `>=1.24,<2.0`）
+1. 双击 **`安装依赖.bat`**（只装 PyMuPDF 1.28.2）
 2. 双击 **`启动.bat`**（不想看黑窗口就用 `静默启动.vbs`）
 3. 把发票 PDF 拖进页面，点「生成拼版」
 4. 下载或直接打印，**打印时选 A4、缩放 100%，不要选「适合页面」**
@@ -129,7 +129,7 @@ invoice-imposer/
 └── 输出/                     成品副本（git 忽略）
 ```
 
-**技术栈**：Python 3 + PyMuPDF（锁 `>=1.24,<2.0`，2.x 会拖进 180 MB 用不上的依赖）+ 标准库 `http.server` + 原生前端。
+**技术栈**：Python 3 + PyMuPDF（锁 `1.28.2`，2.x 会拖进 180 MB 用不上的依赖）+ 标准库 `http.server` + 原生前端。
 
 ## 测试
 
