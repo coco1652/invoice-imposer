@@ -292,7 +292,7 @@ def main():
 
     # ---------------------------------------------------------- 版本一致
     print("\n[7] 版本一致性与说明窗")
-    check("后端版本 v0.1.2", config.APP_VERSION == "v0.1.2", config.APP_VERSION)
+    check("后端版本 v0.1.3", config.APP_VERSION == "v0.1.3", config.APP_VERSION)
     html = io.open(os.path.join(here, "web", "index.html"), encoding="utf-8").read()
     check("界面版本徽标与后端一致",
           ('<span class="ver">%s</span>' % config.APP_VERSION) in html)
@@ -311,6 +311,21 @@ def main():
     check("勾选后不再自动弹出（写 localStorage）", "localStorage.setItem(HELP_KEY" in js)
     check("分页可用 URL hash 直达",
           all(('"%s"' % t) in js for t in ("intro", "about", "usage", "log")))
+
+    # 开源配套
+    check("引言页有「欢迎一起开发」", "欢迎一起开发" in html)
+    check("引言页给出仓库地址",
+          "https://github.com/coco1652/invoice-imposer" in html)
+    readme = os.path.join(here, "README.md")
+    check("仓库有 README", os.path.isfile(readme))
+    if os.path.isfile(readme):
+        text = io.open(readme, encoding="utf-8").read()
+        check("README 含参与方式", "欢迎一起开发" in text)
+        check("README 给出仓库地址", "github.com/coco1652/invoice-imposer" in text)
+    lic = os.path.join(here, "LICENSE")
+    check("仓库有 LICENSE", os.path.isfile(lic))
+    if os.path.isfile(lic):
+        check("许可是 MIT", "MIT License" in io.open(lic, encoding="utf-8").read())
 
     # ---------------------------------------------------------- 结果
     print("\n" + "=" * 64)

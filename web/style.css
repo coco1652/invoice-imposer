@@ -496,29 +496,6 @@ input[type="number"]:focus { outline: 2px solid var(--brand-soft); border-color:
   line-height: 1.6;
 }
 
-.quote {
-  position: relative;
-  margin: 18px 0;
-  padding: 14px 16px 14px 40px;
-  background: var(--brand-soft);
-  border: 1px solid #dbe6fe;
-  border-radius: 10px;
-}
-.quote p {
-  font-size: 13.5px;
-  color: #1e40af;
-  line-height: 1.7;
-}
-.quote-mark {
-  position: absolute;
-  left: 13px;
-  top: 6px;
-  font-size: 30px;
-  line-height: 1;
-  color: #a9c2fb;
-  font-family: Georgia, "Times New Roman", serif;
-}
-
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -537,6 +514,42 @@ input[type="number"]:focus { outline: 2px solid var(--brand-soft); border-color:
   color: #98a2b3;
   margin-bottom: 1px;
 }
+
+.invite {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid #dbe6fe;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f7faff 0%, #fff 100%);
+}
+.invite h4 {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--brand);
+}
+.invite p {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #475467;
+}
+.invite .repo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #dbe6fe;
+}
+.invite .repo a {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--brand);
+  text-decoration: none;
+  word-break: break-all;
+}
+.invite .repo a:hover { text-decoration: underline; }
+.invite .repo span { font-size: 11.5px; color: #98a2b3; }
 
 .steps {
   margin: 0;
