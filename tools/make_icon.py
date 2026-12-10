@@ -13,6 +13,7 @@
 
 import os
 import struct
+import sys
 
 SS = 512                                   # 超采样画布，之后降采样得到抗锯齿
 BLUE = (37, 99, 235, 255)                  # #2563eb，与界面主色一致
@@ -137,6 +138,13 @@ def write_ico(path, images):
 
 
 def main():
+    # CI 的 Windows 控制台默认 cp1252，直接 print 中文会 UnicodeEncodeError
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     print("渲染中（%d×%d 超采样）…" % (SS, SS))
     rows = render()
