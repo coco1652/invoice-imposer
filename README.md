@@ -107,7 +107,8 @@ python -m venv .venv
 .venv\Scripts\python -m PyInstaller build\invoice_imposer.spec --noconfirm --workpath .build-tmp --distpath dist
 ```
 
-产物在 `dist\发票拼版打印.exe`，单文件约 27 MB，冷启动不到 1 秒。
+产物在 `dist\发票拼版打印.exe`，单文件约 28 MB。冷启动实测：本机热态 0.8 秒，
+刚下载首次运行 1.7 秒（含杀软扫描新文件）。
 
 打 tag（`v*`）会自动触发 [GitHub Actions](.github/workflows/build.yml) 构建并挂到 Release。
 
