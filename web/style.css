@@ -348,6 +348,7 @@ input[type="number"]:focus { outline: 2px solid var(--brand-soft); border-color:
 .btn.ghost { background: #fff; border-color: var(--line-strong); color: var(--text); }
 .btn.ghost:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.sm { font-size: 12.5px; padding: 7px 16px; border-radius: 8px; }
 
 .status { font-size: 12.5px; color: var(--muted); }
 .status.busy { color: var(--brand); }
@@ -447,6 +448,171 @@ input[type="number"]:focus { outline: 2px solid var(--brand-soft); border-color:
   overflow-y: auto;
   font-size: 13px;
 }
+
+.modal.help { width: min(620px, 100%); }
+
+/* ---------------------------------------------------------------- 说明窗分页 */
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: #fafbfc;
+  flex: 0 0 auto;
+  overflow-x: auto;
+}
+
+.tab {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 11px 12px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-bottom: -1px;
+}
+.tab:hover { color: var(--text); }
+.tab.is-on { color: var(--brand); border-bottom-color: var(--brand); font-weight: 500; }
+.tab:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; border-radius: 6px; }
+
+.pane[hidden] { display: none; }
+
+.pane .lead {
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: #344054;
+  margin-bottom: 12px;
+}
+.pane .lead:last-of-type { margin-bottom: 0; }
+.pane .lead b { color: var(--text); }
+
+.pane .note {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 10px;
+  line-height: 1.6;
+}
+
+.quote {
+  position: relative;
+  margin: 18px 0;
+  padding: 14px 16px 14px 40px;
+  background: var(--brand-soft);
+  border: 1px solid #dbe6fe;
+  border-radius: 10px;
+}
+.quote p {
+  font-size: 13.5px;
+  color: #1e40af;
+  line-height: 1.7;
+}
+.quote-mark {
+  position: absolute;
+  left: 13px;
+  top: 6px;
+  font-size: 30px;
+  line-height: 1;
+  color: #a9c2fb;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 14px;
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  list-style: none;
+  background: #fafbfc;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.facts li { font-size: 12.5px; color: var(--text); margin: 0; }
+.facts li span {
+  display: block;
+  font-size: 11.5px;
+  color: #98a2b3;
+  margin-bottom: 1px;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 16px 34px;
+  margin: 0;
+}
+.steps li:last-child { padding-bottom: 0; }
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  border: 1px solid #c7d7fe;
+  color: var(--brand);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 21px;
+  text-align: center;
+}
+.steps li::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 26px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--line);
+}
+.steps li:last-child::after { display: none; }
+.steps b { display: block; font-size: 13px; font-weight: 600; color: var(--text); }
+.steps p { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin-top: 2px; }
+
+.pane code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  background: #f2f4f7;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+  color: #b42318;
+}
+
+.pane kbd {
+  font-family: inherit;
+  font-size: 11.5px;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  color: var(--text);
+}
+
+.help-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 20px;
+  background: #fafbfc;
+}
+.help-foot .check { align-items: center; }
+.help-foot .check input { margin: 0; }
+.help-foot .check span { font-size: 12.5px; color: var(--muted); }
 
 .log-item + .log-item {
   margin-top: 20px;

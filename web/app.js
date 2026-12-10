@@ -28,11 +28,17 @@
     btnPrint: $("btnPrint"),
     savedPath: $("savedPath"),
     toast: $("toast"),
+    btnHelp: $("btnHelp"),
     btnChangelog: $("btnChangelog"),
-    changelogMask: $("changelogMask"),
-    changelogModal: $("changelogModal"),
-    changelogClose: $("changelogClose")
+    helpMask: $("helpMask"),
+    helpModal: $("helpModal"),
+    helpClose: $("helpClose"),
+    helpOk: $("helpOk"),
+    helpNever: $("helpNever")
   };
+
+  var HELP_KEY = "fapiao.help.hidden";
+  var TAB_ORDER = ["intro", "about", "usage", "log"];
 
   var files = [];
   var busy = false;
@@ -428,27 +434,86 @@
     toast("已在新窗口打开，按 Ctrl+P 打印");
   });
 
-  /* ------------------------------------------------------------ 更新日志 */
-  function openChangelog() {
-    el.changelogMask.hidden = false;
+  /* ------------------------------------------------------------ 说明窗 */
+  var helpTab = "intro";
+
+  function tabButtons() {
+    return Array.prototype.slice.call(el.helpModal.querySelectorAll(".tab"));
+  }
+
+  function panes() {
+    return Array.prototype.slice.call(el.helpModal.querySelectorAll(".pane"));
+  }
+
+  function switchTab(name) {
+    if (TAB_ORDER.indexOf(name) < 0) name = "intro";
+    helpTab = name;
+    tabButtons().forEach(function (b) {
+      var on = b.dataset.tab === name;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    panes().forEach(function (p) {
+      p.hidden = p.dataset.pane !== name;
+    });
+    el.helpModal.querySelector(".modal-body").scrollTop = 0;
+  }
+
+  function showHelp(name) {
+    switchTab(name || "intro");
+    el.helpMask.hidden = false;
     document.body.style.overflow = "hidden";
-    el.changelogModal.focus();
+    el.helpNever.checked = localStorage.getItem(HELP_KEY) === "1";
+    el.helpModal.focus();
   }
 
-  function closeChangelog() {
-    el.changelogMask.hidden = true;
+  function hideHelp() {
+    el.helpMask.hidden = true;
     document.body.style.overflow = "";
+    if (el.helpNever.checked) {
+      localStorage.setItem(HELP_KEY, "1");
+    } else {
+      localStorage.removeItem(HELP_KEY);
+    }
   }
 
-  el.btnChangelog.addEventListener("click", openChangelog);
-  el.changelogClose.addEventListener("click", closeChangelog);
-  el.changelogMask.addEventListener("click", function (ev) {
-    if (ev.target === el.changelogMask) closeChangelog();
+  el.btnHelp.addEventListener("click", function () { showHelp("usage"); });
+  el.btnChangelog.addEventListener("click", function () { showHelp("log"); });
+  el.helpClose.addEventListener("click", hideHelp);
+  el.helpOk.addEventListener("click", hideHelp);
+  el.helpMask.addEventListener("click", function (ev) {
+    if (ev.target === el.helpMask) hideHelp();
   });
+  tabButtons().forEach(function (b) {
+    b.addEventListener("click", function () { switchTab(b.dataset.tab); });
+  });
+
   document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && !el.changelogMask.hidden) closeChangelog();
+    if (el.helpMask.hidden) return;
+    if (ev.key === "Escape") { hideHelp(); return; }
+    if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+      var i = TAB_ORDER.indexOf(helpTab);
+      var next = ev.key === "ArrowRight" ? i + 1 : i - 1;
+      if (next < 0) next = TAB_ORDER.length - 1;
+      if (next >= TAB_ORDER.length) next = 0;
+      switchTab(TAB_ORDER[next]);
+      ev.preventDefault();
+    }
   });
-  if (location.hash === "#changelog") openChangelog();
+
+  /* 打开就弹一次说明；勾了「不再自动弹出」之后就不再打扰。
+     #intro / #about / #usage / #log 可直接定位到某一页，
+     #help、#changelog 作为旧链接的别名保留。 */
+  (function () {
+    var hash = location.hash.replace(/^#/, "");
+    var alias = { help: "usage", changelog: "log" };
+    if (alias[hash]) hash = alias[hash];
+    if (TAB_ORDER.indexOf(hash) >= 0) {
+      showHelp(hash);
+    } else if (localStorage.getItem(HELP_KEY) !== "1") {
+      showHelp("intro");
+    }
+  })();
 
   /* ------------------------------------------------------------ 心跳与退出 */
   function heartbeat() {

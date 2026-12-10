@@ -13,13 +13,14 @@
     <div class="brand">
       <span class="logo" aria-hidden="true"></span>
       <div>
-        <h1>发票拼版打印 <span class="ver">v0.1.1</span></h1>
+        <h1>发票拼版打印 <span class="ver">v0.1.2</span></h1>
         <p>多张发票拼成 A4 双联，一页两张，对半裁开即可报销</p>
         <p class="meta">by coco · Two invoices per A4 sheet, exactly as they are — no cropping, no stretching, fully offline.</p>
       </div>
     </div>
     <div class="topbar-right">
       <span class="badge" id="localBadge">本地运行 · 文件不出本机</span>
+      <button class="btn-mini" id="btnHelp" type="button">使用说明</button>
       <button class="btn-mini" id="btnChangelog" type="button">更新日志</button>
     </div>
   </div>
@@ -104,75 +105,205 @@
   </footer>
 </main>
 
-<div class="modal-mask" id="changelogMask" hidden>
-  <div class="modal" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogTitle" tabindex="-1">
+<div class="modal-mask" id="helpMask" hidden>
+  <div class="modal help" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1">
     <div class="modal-head">
-      <h3 id="changelogTitle">更新日志</h3>
-      <button class="modal-close" id="changelogClose" type="button" aria-label="关闭">×</button>
+      <h3 id="helpTitle">发票拼版打印 <span class="ver">v0.1.2</span></h3>
+      <button class="modal-close" id="helpClose" type="button" aria-label="关闭">×</button>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="说明分页">
+      <button class="tab is-on" type="button" role="tab" data-tab="intro" aria-selected="true">引言</button>
+      <button class="tab" type="button" role="tab" data-tab="about" aria-selected="false">软件介绍</button>
+      <button class="tab" type="button" role="tab" data-tab="usage" aria-selected="false">使用方法</button>
+      <button class="tab" type="button" role="tab" data-tab="log" aria-selected="false">更新日志</button>
     </div>
 
     <div class="modal-body">
-      <section class="log-item">
-        <div class="log-head">
-          <b>v0.1.1</b>
-          <span>2026-12-10</span>
-          <em>裁切线归位</em>
+
+      <!-- ---------------------------------------------------- 引言 -->
+      <section class="pane" data-pane="intro">
+        <p class="lead">
+          因为工作原因，每个月都要打一沓发票去报销。常用的办公软件里，「一页两张」和 PDF 批量打印
+          都锁在会员权益后面，界面也说不上顺手，用久了总觉得别扭。
+        </p>
+        <p class="lead">
+          索性自己写了一个：把几张发票拼到一张 A4 上，一页两张，裁开就能交。
+          <b>免费、离线、不限张数、不用登录</b>，也没有任何"升级解锁"。
+        </p>
+
+        <div class="quote">
+          <span class="quote-mark" aria-hidden="true">”</span>
+          <p>工具应该替人省事，而不是先问你要不要开会员。</p>
         </div>
 
-        <h4>修复</h4>
-        <ul>
-          <li><b>裁切线位置</b>：单张发票是 A5，正好等于 A4 对半分，裁切线现在固定钉在纸张水平正中 <b>148.5 mm</b>，沿它裁开就是两张标准 A5。位置只由纸张高度决定，调「页面留白」不会再把线带走</li>
-          <li>裁切线加了一道几何自检：万一算出来不在正中，直接报错而不是画一条错位的线</li>
-          <li>虚线由 0.4pt 加粗到 0.5pt、颜色加深、线距加大，横贯整幅，打印后更容易对齐下刀</li>
-        </ul>
-
-        <h4>改进</h4>
-        <ul>
-          <li>版式说明不再写「每联 190 × 128.5 mm」这种容易误读的槽位尺寸，改成明确说明「A4 对半 = 两张 A5 210 × 148.5 mm，裁切线固定在 148.5 mm」</li>
-          <li>缩放提示同时给出 A5 发票与 210×140 发票在当前留白下的实际缩放比</li>
-          <li>冒烟测试新增裁切线锁定用例：留白 0 / 5 / 10 / 15 mm 下逐一核对线在 148.5 mm</li>
-        </ul>
-
-        <h4>已知限制</h4>
-        <ul>
-          <li>留白大于 0 时，A5 发票必然被等比缩小（半张只有 148.5 mm 高，留白只能从发票尺寸里让出来）。想 100% 原大就把留白设 0</li>
+        <ul class="facts">
+          <li><span>作者</span>coco</li>
+          <li><span>版本</span>v0.1.2</li>
+          <li><span>形态</span>本地小程序，双击即用</li>
+          <li><span>联网</span>完全不联网</li>
+          <li><span>收费</span>免费，无会员</li>
         </ul>
       </section>
 
-      <section class="log-item">
-        <div class="log-head">
-          <b>v0.1.0</b>
-          <span>2026-12-10</span>
-          <em>首个版本</em>
-        </div>
+      <!-- ---------------------------------------------------- 软件介绍 -->
+      <section class="pane" data-pane="about" hidden>
+        <p class="lead">
+          把一张或多张发票 PDF 拼成 <b>A4 纵向上下双联</b>，一页两张，打印后沿中间裁开，
+          得到两张标准 A5 发票，直接交财务。
+        </p>
 
-        <h4>新增</h4>
+        <h4>核心原则：不动发票的任何内容</h4>
         <ul>
-          <li>多张发票 PDF 上传，可拖拽调整顺序、单个删除；一个文件多页也按页拆开</li>
-          <li>A4 纵向上下双联拼版，一页两张，纸张中线一条裁切虚线</li>
-          <li>发票等比缩放后居中放置，不裁剪、不拉伸、不放大</li>
-          <li>图章类注释（发票专用章、右侧「下载次数」标签）自动烘焙进页面，不会丢失</li>
-          <li>浏览器内直接预览、下载、打印，文件不出本机</li>
-          <li>奇数张时末页下半联留空，不补白页</li>
-          <li>关闭页面自动退出服务并删除临时文件</li>
+          <li><b>不裁剪</b>：发票自带的留白属于它的版面，原样保留</li>
+          <li><b>不拉伸</b>：宽高用同一个缩放比</li>
+          <li><b>不放大</b>：缩放比永远 ≤ 100%</li>
+          <li><b>不旋转</b>：不会为了填满而把票转 90°</li>
+        </ul>
+        <p class="note">只做两件事：<b>等比缩放</b> + <b>居中</b>。</p>
+
+        <h4>几个专门处理过的坑</h4>
+        <ul>
+          <li><b>图章不丢</b>：电子发票的红色专用章、右侧竖排「下载次数」标签常是 PDF 注释，
+              直接嵌入会消失，所以先烘焙成页面内容再嵌入</li>
+          <li><b>裁切线固定</b>：单张发票是 A5，正好等于 A4 对半分，裁切线恒在 <b>148.5 mm</b> 正中，
+              调留白也不会移动</li>
+          <li><b>奇数张</b>：末页下半联留空，不补白页、不居中凑数</li>
+          <li><b>不联网</b>：只绑定 <code>127.0.0.1</code>，不上传、不统计、不加载任何外部资源</li>
+          <li><b>走干净</b>：关闭页面即退出服务并删除临时文件，不留后台进程</li>
         </ul>
 
-        <h4>修复</h4>
+        <h4>技术栈</h4>
         <ul>
-          <li>拼版后发票边缘的图章与文字凭空消失</li>
-          <li>部分发票下半部分（价税合计、备注）被裁掉</li>
-        </ul>
-
-        <h4>已知限制</h4>
-        <ul>
-          <li>只支持 PDF；OFD 请先用税务 App 或 WPS 导出</li>
-          <li>高度超过半页（148.5mm）的发票会被等比缩小</li>
-          <li>仅支持 Windows</li>
+          <li>Python 3 + PyMuPDF（锁 <code>&gt;=1.24,&lt;2.0</code>，2.x 会拖进 180 MB 用不上的依赖）</li>
+          <li>标准库 <code>http.server</code> 起本地服务，零 Web 框架</li>
+          <li>前端原生 HTML / CSS / JS，无构建、无 CDN</li>
         </ul>
       </section>
+
+      <!-- ---------------------------------------------------- 使用方法 -->
+      <section class="pane" data-pane="usage" hidden>
+        <ol class="steps">
+          <li>
+            <b>首次使用先装依赖</b>
+            <p>双击 <code>安装依赖.bat</code>，只装一个 PyMuPDF。装过一次就不用再装。</p>
+          </li>
+          <li>
+            <b>双击启动</b>
+            <p>双击 <code>启动.bat</code>，浏览器会自动打开。不想看到黑窗口就用 <code>静默启动.vbs</code>。</p>
+          </li>
+          <li>
+            <b>把发票拖进来</b>
+            <p>拖进虚线框或点击选择，支持多选、支持一个文件多页。按住行可以拖动调整顺序，顺序就是拼版顺序。</p>
+          </li>
+          <li>
+            <b>按需调参数</b>
+            <p>「页面留白」默认 10 mm，留白 0 就是 100% 原大铺满半张；「画裁切虚线」建议保持勾选。</p>
+          </li>
+          <li>
+            <b>生成、预览、打印</b>
+            <p>点「生成拼版」，确认无误后下载或直接打印。<b>打印时选 A4、缩放选 100%，不要选「适合页面」。</b></p>
+          </li>
+          <li>
+            <b>裁开</b>
+            <p>沿纸张中间的虚线裁一刀，上半张、下半张各是一张完整的 A5 发票。</p>
+          </li>
+        </ol>
+
+        <p class="note">
+          打印完直接关掉网页即可，服务会自动退出、临时文件自动删除。
+        </p>
+      </section>
+
+      <!-- ---------------------------------------------------- 更新日志 -->
+      <section class="pane" data-pane="log" hidden>
+        <section class="log-item">
+          <div class="log-head">
+            <b>v0.1.2</b>
+            <span>2026-12-10</span>
+            <em>打开就有说明</em>
+          </div>
+
+          <h4>新增</h4>
+          <ul>
+            <li>打开页面自动弹出说明窗，分四页：<b>引言 / 软件介绍 / 使用方法 / 更新日志</b></li>
+            <li>勾选「下次打开不再自动弹出」后记住选择，之后从顶栏「使用说明」随时再看</li>
+            <li>顶栏拆成「使用说明」和「更新日志」两个入口，点哪个直接跳到对应分页</li>
+          </ul>
+
+          <h4>改进</h4>
+          <ul>
+            <li>更新日志并入说明窗，不再单独弹一个小窗</li>
+            <li>弹窗支持键盘操作：<kbd>←</kbd> <kbd>→</kbd> 切分页，<kbd>Esc</kbd> 关闭</li>
+          </ul>
+        </section>
+
+        <section class="log-item">
+          <div class="log-head">
+            <b>v0.1.1</b>
+            <span>2026-12-10</span>
+            <em>裁切线归位</em>
+          </div>
+
+          <h4>修复</h4>
+          <ul>
+            <li><b>裁切线位置</b>：单张发票是 A5，正好等于 A4 对半分，裁切线现在固定钉在纸张水平正中 <b>148.5 mm</b>，沿它裁开就是两张标准 A5。位置只由纸张高度决定，调「页面留白」不会再把线带走</li>
+            <li>裁切线加了一道几何自检：万一算出来不在正中，直接报错而不是画一条错位的线</li>
+            <li>虚线由 0.4pt 加粗到 0.5pt、颜色加深、线距加大，横贯整幅，打印后更容易对齐下刀</li>
+          </ul>
+
+          <h4>改进</h4>
+          <ul>
+            <li>版式说明不再写「每联 190 × 128.5 mm」这种容易误读的槽位尺寸，改成明确说明「A4 对半 = 两张 A5 210 × 148.5 mm，裁切线固定在 148.5 mm」</li>
+            <li>缩放提示同时给出 A5 发票与 210×140 发票在当前留白下的实际缩放比</li>
+            <li>冒烟测试新增裁切线锁定用例：留白 0 / 5 / 10 / 15 mm 下逐一核对线在 148.5 mm</li>
+          </ul>
+
+          <h4>已知限制</h4>
+          <ul>
+            <li>留白大于 0 时，A5 发票必然被等比缩小（半张只有 148.5 mm 高，留白只能从发票尺寸里让出来）。想 100% 原大就把留白设 0</li>
+          </ul>
+        </section>
+
+        <section class="log-item">
+          <div class="log-head">
+            <b>v0.1.0</b>
+            <span>2026-12-10</span>
+            <em>首个版本</em>
+          </div>
+
+          <h4>新增</h4>
+          <ul>
+            <li>多张发票 PDF 上传，可拖拽调整顺序、单个删除；一个文件多页也按页拆开</li>
+            <li>A4 纵向上下双联拼版，一页两张，纸张中线一条裁切虚线</li>
+            <li>发票等比缩放后居中放置，不裁剪、不拉伸、不放大</li>
+            <li>图章类注释（发票专用章、右侧「下载次数」标签）自动烘焙进页面，不会丢失</li>
+            <li>浏览器内直接预览、下载、打印，文件不出本机</li>
+            <li>奇数张时末页下半联留空，不补白页</li>
+            <li>关闭页面自动退出服务并删除临时文件</li>
+          </ul>
+
+          <h4>修复</h4>
+          <ul>
+            <li>拼版后发票边缘的图章与文字凭空消失</li>
+            <li>部分发票下半部分（价税合计、备注）被裁掉</li>
+          </ul>
+
+          <h4>已知限制</h4>
+          <ul>
+            <li>只支持 PDF；OFD 请先用税务 App 或 WPS 导出</li>
+            <li>高度超过半页（148.5mm）的发票会被等比缩小</li>
+            <li>仅支持 Windows</li>
+          </ul>
+        </section>
+      </section>
+
     </div>
 
-    <div class="modal-foot">发票拼版打印 v0.1.1 · by coco</div>
+    <div class="modal-foot help-foot">
+      <label class="check"><input type="checkbox" id="helpNever"><span>下次打开不再自动弹出</span></label>
+      <button class="btn primary sm" id="helpOk" type="button">开始使用</button>
+    </div>
   </div>
 </div>
 

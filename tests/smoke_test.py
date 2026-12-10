@@ -10,6 +10,7 @@
 import glob
 import io
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -290,12 +291,26 @@ def main():
         check("空列表报中文错误", "没有" in exc.message, exc.message)
 
     # ---------------------------------------------------------- 版本一致
-    print("\n[7] 版本一致性")
-    check("后端版本 v0.1.1", config.APP_VERSION == "v0.1.1", config.APP_VERSION)
+    print("\n[7] 版本一致性与说明窗")
+    check("后端版本 v0.1.2", config.APP_VERSION == "v0.1.2", config.APP_VERSION)
     html = io.open(os.path.join(here, "web", "index.html"), encoding="utf-8").read()
     check("界面版本徽标与后端一致",
           ('<span class="ver">%s</span>' % config.APP_VERSION) in html)
     check("更新日志含当前版本条目", ("<b>%s</b>" % config.APP_VERSION) in html)
+
+    # 说明窗：四个分页齐全，标签与内容一一对应
+    tabs = re.findall(r'data-tab="(\w+)"', html)
+    panes = re.findall(r'data-pane="(\w+)"', html)
+    check("说明窗四个分页", tabs == ["intro", "about", "usage", "log"], "、".join(tabs))
+    check("分页标签与内容一一对应", tabs == panes, "、".join(panes))
+    for label in ("引言", "软件介绍", "使用方法", "更新日志"):
+        check("分页「%s」有标签" % label, ">%s</button>" % label in html)
+
+    js = io.open(os.path.join(here, "web", "app.js"), encoding="utf-8").read()
+    check("打开页面会自动弹说明窗", 'localStorage.getItem(HELP_KEY) !== "1"' in js)
+    check("勾选后不再自动弹出（写 localStorage）", "localStorage.setItem(HELP_KEY" in js)
+    check("分页可用 URL hash 直达",
+          all(('"%s"' % t) in js for t in ("intro", "about", "usage", "log")))
 
     # ---------------------------------------------------------- 结果
     print("\n" + "=" * 64)
