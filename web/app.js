@@ -1,0 +1,463 @@
+/* 发票拼版打印 —— 前端交互 */
+
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var el = {
+    dropzone: $("dropzone"),
+    fileInput: $("fileInput"),
+    fileList: $("fileList"),
+    listTip: $("listTip"),
+    fileCount: $("fileCount"),
+    geomHint: $("geomHint"),
+    marginRange: $("marginRange"),
+    marginNum: $("marginNum"),
+    cutLine: $("cutLine"),
+    scaleNote: $("scaleNote"),
+    btnGenerate: $("btnGenerate"),
+    btnClear: $("btnClear"),
+    status: $("status"),
+    result: $("result"),
+    statLine: $("statLine"),
+    chips: $("chips"),
+    preview: $("preview"),
+    btnDownload: $("btnDownload"),
+    btnOpen: $("btnOpen"),
+    btnPrint: $("btnPrint"),
+    savedPath: $("savedPath"),
+    toast: $("toast"),
+    btnChangelog: $("btnChangelog"),
+    changelogMask: $("changelogMask"),
+    changelogModal: $("changelogModal"),
+    changelogClose: $("changelogClose")
+  };
+
+  var files = [];
+  var busy = false;
+  var current = null;
+  var dragIndex = -1;
+  var toastTimer = null;
+
+  /* ------------------------------------------------------------ 工具 */
+  function toast(message, bad) {
+    el.toast.textContent = message;
+    el.toast.className = "toast show" + (bad ? " bad" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.toast.className = "toast";
+    }, bad ? 6000 : 2600);
+  }
+
+  function fmtSize(bytes) {
+    if (!bytes) return "0 KB";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
+    return (bytes / 1048576).toFixed(1) + " MB";
+  }
+
+  function setStatus(text, kind) {
+    el.status.textContent = text || "";
+    el.status.className = "status" + (kind ? " " + kind : "");
+  }
+
+  /* ------------------------------------------------------------ 参数 */
+  function readOptions() {
+    return {
+      margin_mm: parseFloat(el.marginNum.value) || 0,
+      cut_line: el.cutLine.checked
+    };
+  }
+
+  function mm(v) {
+    return (Math.abs(v - Math.round(v)) < 0.05 ? v.toFixed(0) : v.toFixed(1));
+  }
+
+  function updateGeom() {
+    var m = Math.max(0, Math.min(15, parseFloat(el.marginNum.value) || 0));
+    var slotW = 210 - 2 * m;
+    var slotH = 148.5 - 2 * m;
+    if (slotW <= 0 || slotH <= 0) {
+      el.geomHint.textContent = "留白过大";
+      el.scaleNote.textContent = "";
+      return;
+    }
+    el.geomHint.textContent = "每联 " + mm(slotW) + " × " + mm(slotH) + " mm";
+    if (m === 0) {
+      el.scaleNote.textContent = "210×140mm 的发票：100% 原始大小，上下各留 4.25mm 白边";
+    } else {
+      var scale = Math.min(slotW / 210, slotH / 140);
+      el.scaleNote.textContent = "210×140mm 的发票：等比缩至 " + Math.round(scale * 100) + "%（留白越大缩得越小）";
+    }
+  }
+
+  function bindNumber(range, num) {
+    range.addEventListener("input", function () {
+      num.value = range.value;
+      updateGeom();
+    });
+    num.addEventListener("input", function () {
+      var v = parseFloat(num.value);
+      if (isNaN(v)) return;
+      v = Math.max(parseFloat(num.min), Math.min(parseFloat(num.max), v));
+      range.value = v;
+      updateGeom();
+    });
+    num.addEventListener("blur", function () {
+      var v = Math.max(parseFloat(num.min), Math.min(parseFloat(num.max), parseFloat(num.value) || 0));
+      num.value = v;
+      range.value = v;
+      updateGeom();
+    });
+  }
+
+  bindNumber(el.marginRange, el.marginNum);
+  updateGeom();
+
+  /* ------------------------------------------------------------ 列表渲染 */
+  function render() {
+    el.fileList.innerHTML = "";
+
+    files.forEach(function (f, i) {
+      var li = document.createElement("li");
+      li.className = "row";
+      li.draggable = true;
+      li.dataset.index = String(i);
+
+      var idx = document.createElement("span");
+      idx.className = "idx";
+      idx.textContent = String(i + 1);
+
+      var name = document.createElement("span");
+      name.className = "fname";
+      name.textContent = f.name;
+      name.title = f.name;
+
+      var meta = document.createElement("span");
+      meta.className = "meta";
+      meta.textContent = f.pages + " 页 · " + f.size_mm[0] + "×" + f.size_mm[1] + " mm";
+
+      li.appendChild(idx);
+      li.appendChild(name);
+
+      if (f.size_mm[1] > 148.5 || f.size_mm[0] > 210) {
+        var tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = "超出半页 · 等比缩至 " +
+          Math.round(Math.min(210 / f.size_mm[0], 148.5 / f.size_mm[1]) * 100) + "%";
+        li.appendChild(tag);
+      }
+
+      li.appendChild(meta);
+
+      var del = document.createElement("button");
+      del.className = "del";
+      del.type = "button";
+      del.title = "移除";
+      del.textContent = "×";
+      del.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        removeFile(f.id);
+      });
+      li.appendChild(del);
+
+      li.addEventListener("dragstart", function (ev) {
+        dragIndex = i;
+        li.classList.add("dragging");
+        try { ev.dataTransfer.setData("text/plain", String(i)); } catch (e) {}
+        ev.dataTransfer.effectAllowed = "move";
+      });
+      li.addEventListener("dragend", function () {
+        dragIndex = -1;
+        li.classList.remove("dragging");
+        Array.prototype.forEach.call(el.fileList.children, function (n) { n.classList.remove("over"); });
+      });
+      li.addEventListener("dragover", function (ev) {
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = "move";
+        li.classList.add("over");
+      });
+      li.addEventListener("dragleave", function () { li.classList.remove("over"); });
+      li.addEventListener("drop", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        li.classList.remove("over");
+        var from = dragIndex;
+        if (from < 0) {
+          var raw = ev.dataTransfer.getData("text/plain");
+          from = raw === "" ? -1 : parseInt(raw, 10);
+        }
+        if (from < 0 || from === i || isNaN(from)) return;
+        var moved = files.splice(from, 1)[0];
+        files.splice(i, 0, moved);
+        render();
+      });
+
+      el.fileList.appendChild(li);
+    });
+
+    var totalPages = files.reduce(function (s, f) { return s + f.pages; }, 0);
+    el.fileCount.textContent = files.length
+      ? files.length + " 个文件 · 共 " + totalPages + " 页"
+      : "还没有文件";
+    el.listTip.hidden = files.length < 2;
+    el.btnGenerate.disabled = busy || files.length === 0;
+    el.btnClear.disabled = busy || files.length === 0;
+    el.btnGenerate.textContent = busy ? "正在生成…" : "生成拼版";
+  }
+
+  /* ------------------------------------------------------------ 上传 */
+  function addFiles(list) {
+    var picked = Array.prototype.slice.call(list);
+    var pdfs = picked.filter(function (f) {
+      return /\.pdf$/i.test(f.name) || f.type === "application/pdf";
+    });
+    var dropped = picked.length - pdfs.length;
+    if (dropped > 0) toast("已忽略 " + dropped + " 个非 PDF 文件", true);
+    if (!pdfs.length) {
+      if (!dropped) toast("请选择 PDF 文件", true);
+      return;
+    }
+    uploadSequential(pdfs, 0);
+  }
+
+  function uploadSequential(pdfs, index) {
+    if (index >= pdfs.length) {
+      el.dropzone.classList.remove("busy");
+      setStatus("");
+      render();
+      return;
+    }
+    var file = pdfs[index];
+    el.dropzone.classList.add("busy");
+    setStatus("正在上传 " + (index + 1) + "/" + pdfs.length + "：" + file.name, "busy");
+
+    fetch("/api/upload?name=" + encodeURIComponent(file.name), {
+      method: "POST",
+      body: file,
+      headers: { "Content-Type": "application/pdf" }
+    })
+      .then(function (res) { return res.json().then(function (data) { return { res: res, data: data }; }); })
+      .then(function (out) {
+        if (!out.res.ok || !out.data.ok) {
+          var msg = out.data.error || "上传失败";
+          if (out.data.file) msg = out.data.file + "：" + msg;
+          toast(msg, true);
+        } else {
+          files.push(out.data);
+          render();
+        }
+      })
+      .catch(function () {
+        toast("上传 " + file.name + " 时网络出错，服务可能已退出", true);
+      })
+      .then(function () {
+        uploadSequential(pdfs, index + 1);
+      });
+  }
+
+  function removeFile(id) {
+    files = files.filter(function (f) { return f.id !== id; });
+    render();
+    fetch("/api/remove", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: id })
+    }).catch(function () {});
+    if (!files.length) {
+      el.result.hidden = true;
+      setStatus("");
+    }
+  }
+
+  /* ------------------------------------------------------------ 拖拽上传 */
+  el.dropzone.addEventListener("click", function () { el.fileInput.click(); });
+  el.dropzone.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      el.fileInput.click();
+    }
+  });
+  el.fileInput.addEventListener("change", function () {
+    if (el.fileInput.files && el.fileInput.files.length) addFiles(el.fileInput.files);
+    el.fileInput.value = "";
+  });
+
+  ["dragenter", "dragover"].forEach(function (type) {
+    el.dropzone.addEventListener(type, function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      el.dropzone.classList.add("dragover");
+    });
+  });
+  ["dragleave", "drop"].forEach(function (type) {
+    el.dropzone.addEventListener(type, function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      el.dropzone.classList.remove("dragover");
+    });
+  });
+  el.dropzone.addEventListener("drop", function (ev) {
+    if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
+      addFiles(ev.dataTransfer.files);
+    }
+  });
+  window.addEventListener("dragover", function (ev) { ev.preventDefault(); });
+  window.addEventListener("drop", function (ev) { ev.preventDefault(); });
+
+  /* ------------------------------------------------------------ 生成 */
+  el.btnClear.addEventListener("click", function () {
+    files.forEach(function (f) {
+      fetch("/api/remove", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: f.id })
+      }).catch(function () {});
+    });
+    files = [];
+    current = null;
+    el.result.hidden = true;
+    setStatus("");
+    render();
+  });
+
+  el.btnGenerate.addEventListener("click", function () {
+    if (busy || !files.length) return;
+    busy = true;
+    render();
+    setStatus("正在拼版，请稍候…", "busy");
+
+    fetch("/api/merge", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ids: files.map(function (f) { return f.id; }),
+        options: readOptions()
+      })
+    })
+      .then(function (res) { return res.json().then(function (data) { return { res: res, data: data }; }); })
+      .then(function (out) {
+        if (!out.data.ok) {
+          var msg = out.data.error || "生成失败";
+          if (out.data.file) msg = out.data.file + "：" + msg;
+          setStatus(msg, "error");
+          toast(msg, true);
+          return;
+        }
+        current = out.data;
+        showResult(out.data);
+        setStatus("已生成 " + out.data.stats.out_pages + " 页 A4", "");
+      })
+      .catch(function () {
+        setStatus("生成失败，服务可能已退出", "error");
+        toast("生成失败，服务可能已退出", true);
+      })
+      .then(function () {
+        busy = false;
+        render();
+      });
+  });
+
+  function showResult(data) {
+    var s = data.stats;
+    var scale;
+    if (s.scale_min >= 0.9999 && s.scale_max >= 0.9999) {
+      scale = "原始大小";
+    } else if (Math.abs(s.scale_max - s.scale_min) < 0.002) {
+      scale = Math.round(s.scale_min * 100) + "%";
+    } else {
+      scale = Math.round(s.scale_min * 100) + "–" + Math.round(s.scale_max * 100) + "%";
+    }
+
+    el.chips.innerHTML = "";
+    [
+      ["发票", s.files + " 个"],
+      ["原页", s.in_pages + " 页"],
+      ["输出", s.out_pages + " 页 A4"],
+      ["缩放", scale],
+      ["体积", fmtSize(s.bytes)]
+    ].forEach(function (pair) {
+      var span = document.createElement("span");
+      span.className = "chip";
+      span.innerHTML = pair[0] + " <b>" + pair[1] + "</b>";
+      el.chips.appendChild(span);
+    });
+
+    if (s.shrunk > 0) {
+      var t = document.createElement("span");
+      t.className = "chip";
+      t.innerHTML = "等比缩小 <b>" + s.shrunk + " 张</b>";
+      el.chips.appendChild(t);
+    }
+    if (s.in_pages % 2 === 1) {
+      var o = document.createElement("span");
+      o.className = "chip";
+      o.innerHTML = "奇数张 <b>末页下半留空</b>";
+      el.chips.appendChild(o);
+    }
+
+    el.statLine.textContent = data.name;
+    el.preview.src = data.previewUrl + "#view=FitH&toolbar=1";
+    el.result.hidden = false;
+    el.savedPath.textContent = s.saved_to ? "另存一份：" + s.saved_to : "";
+    el.result.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  el.btnDownload.addEventListener("click", function () {
+    if (current) window.location.href = current.downloadUrl;
+  });
+
+  el.btnOpen.addEventListener("click", function () {
+    if (current) window.open(current.previewUrl, "_blank");
+  });
+
+  el.btnPrint.addEventListener("click", function () {
+    if (!current) return;
+    var win = null;
+    try {
+      win = el.preview.contentWindow;
+      if (win) {
+        win.focus();
+        win.print();
+        return;
+      }
+    } catch (e) { /* 落到下面的兜底 */ }
+    window.open(current.previewUrl, "_blank");
+    toast("已在新窗口打开，按 Ctrl+P 打印");
+  });
+
+  /* ------------------------------------------------------------ 更新日志 */
+  function openChangelog() {
+    el.changelogMask.hidden = false;
+    document.body.style.overflow = "hidden";
+    el.changelogModal.focus();
+  }
+
+  function closeChangelog() {
+    el.changelogMask.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  el.btnChangelog.addEventListener("click", openChangelog);
+  el.changelogClose.addEventListener("click", closeChangelog);
+  el.changelogMask.addEventListener("click", function (ev) {
+    if (ev.target === el.changelogMask) closeChangelog();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && !el.changelogMask.hidden) closeChangelog();
+  });
+  if (location.hash === "#changelog") openChangelog();
+
+  /* ------------------------------------------------------------ 心跳与退出 */
+  function heartbeat() {
+    fetch("/api/heartbeat", { method: "POST" }).catch(function () {});
+  }
+  heartbeat();                                    // 立即报到：刷新页面时取消即将发生的退出
+  setInterval(heartbeat, 4000);
+
+  window.addEventListener("pagehide", function () {
+    try { navigator.sendBeacon("/api/shutdown"); } catch (e) {}
+  });
+
+  render();
+})();
