@@ -44,15 +44,37 @@ A4 297mm
 
 ## 特性
 
-- **双击即用**：`启动.bat` 起本地服务并自动打开浏览器
-- **完全离线**：只绑定 `127.0.0.1`，不上传、不统计、不加载任何外部资源
+- **绿色免安装**：一个 exe，双击即用，不用装 Python、不用装依赖、不写注册表
+- **独立窗口**：借系统 Edge 的 `--app` 模式开无地址栏窗口，看着就是个普通软件；没有 Edge 时自动退回默认浏览器
+- **完全离线**：程序只绑定 `127.0.0.1`，不上传、不统计、不加载任何外部资源
 - **图章不丢**：电子发票的红色专用章、右侧「下载次数」标签常是 PDF 注释，先烘焙成页面内容再嵌入
 - **裁切线固定**：单张发票是 A5，正好等于 A4 对半分，裁切线恒在 `148.5mm` 正中，调留白也不会移动
 - **留白可调**：0–15mm，默认 10mm；留白 0 时 A5 发票 100% 原大铺满半张
 - **奇数张不凑数**：末页下半联留空，不补白页
 - **走干净**：关闭页面即退出服务并删除临时文件，不留后台进程
 
-## 快速开始
+## 下载即用（推荐，给不想折腾的人）
+
+到 [Releases](https://github.com/coco1652/invoice-imposer/releases/latest) 下载 **`发票拼版打印.exe`**，放到任意文件夹（桌面也行），双击打开。
+
+不需要装 Python，不需要装依赖，不写注册表，删掉文件就是卸载。
+
+**首次运行会有两个拦截，都是正常的：**
+
+1. **Windows SmartScreen** 提示「已保护你的电脑」——点「更多信息」→「仍要运行」。
+   原因：exe 没有买代码签名证书（几千元/年），不是有病毒。
+2. **杀毒软件可能误报**。PyInstaller 打的包容易被启发式规则误伤。如果被拦：
+   - 火绒：主界面 → 防护中心 → 信任区 → 添加文件，选中 `发票拼版打印.exe`
+   - 360：弹出提示时选「允许程序运行」并加入信任
+   - 也可以先用下面的源码方式跑，功能完全一样
+
+**校验文件完整性**（可选）：同目录 `sha256.txt` 里有官方校验值。
+
+```powershell
+Get-FileHash .\发票拼版打印.exe -Algorithm SHA256
+```
+
+## 从源码运行（给开发者和被误报拦住的用户）
 
 需要 Windows + Python 3.10 以上。
 
@@ -75,19 +97,34 @@ python -m venv .venv
 .venv\Scripts\python app.py
 ```
 
+## 自己打包
+
+```bash
+.venv\Scripts\pip install -r build\requirements-build.txt
+.venv\Scripts\python tools\make_icon.py
+.venv\Scripts\python -m PyInstaller build\invoice_imposer.spec --noconfirm --workpath .build-tmp --distpath dist
+```
+
+产物在 `dist\发票拼版打印.exe`，单文件约 27 MB，冷启动不到 1 秒。
+
+打 tag（`v*`）会自动触发 [GitHub Actions](.github/workflows/build.yml) 构建并挂到 Release。
+
 ## 项目结构
 
 ```
 invoice-imposer/
-├── app.py                    入口：自检 → 选端口 → 起服务 → 开浏览器 → 心跳退出
+├── app.py                    入口：选端口 → 起服务 → 开 Edge 应用窗口 → 窗口关闭即退出
 ├── invoice_imposer/
-│   ├── config.py             A4 常量、默认参数、限制、路径
+│   ├── config.py             A4 常量、默认参数、限制、路径（区分源码/打包两种形态）
 │   ├── layout.py             纯几何：槽位矩形、缩放比、居中（不含 fitz，可单测）
 │   ├── pdf_engine.py         解析、注释烘焙、拼版、写出
 │   ├── storage.py            临时目录、job 生命周期、过期清理
 │   └── server.py             路由、静态文件、API、Origin 校验
 ├── web/                      原生 HTML / CSS / JS，无构建、无 CDN
-├── tests/smoke_test.py       冒烟测试（60 项）
+├── build/                    打包配置：spec、图标、版本信息、构建依赖
+├── tools/make_icon.py        纯 Python 生成 ico（不依赖 Pillow）
+├── tests/smoke_test.py       冒烟测试（83 项）
+├── .github/workflows/        CI：打 tag 自动出 exe 并发布
 ├── 启动.bat / 静默启动.vbs / 安装依赖.bat
 └── 输出/                     成品副本（git 忽略）
 ```
@@ -100,7 +137,7 @@ invoice-imposer/
 .venv\Scripts\python.exe tests\smoke_test.py
 ```
 
-覆盖版式几何、内容完整性（逐张比对文字，确认一字不少）、横纵比例一致（未被拉伸）、奇数张、留白参数、裁切线位置锁定、异常处理、版本一致性。
+覆盖版式几何、内容完整性（逐张比对文字，确认一字不少）、横纵比例一致（未被拉伸）、奇数张、留白参数、裁切线位置锁定、异常处理、版本一致性、绿色版配套。
 
 > 仓库里不含真实发票样本。缺少样本时，「真实发票」相关用例会自动跳过。
 
@@ -115,7 +152,9 @@ Issue、PR、吐槽都欢迎。提 PR 前麻烦跑一下 `tests/smoke_test.py`�
 - 只支持 PDF；OFD 请先用税务 App 或 WPS 导出
 - 高度超过半页（148.5mm）的发票会被等比缩小
 - 留白大于 0 时，A5 发票必然被缩小（半张只有 148.5mm 高，留白只能从发票尺寸里让出来）
-- 仅支持 Windows
+- 仅支持 Windows（Windows 10 1803 以上 / Windows 11）
+- 绿色版界面依赖系统 Edge 内核；极少数没有 Edge 的机器会退回默认浏览器打开
+- exe 未做代码签名，首次运行会有 SmartScreen 提示，且可能被部分杀软误报
 
 ## 许可
 

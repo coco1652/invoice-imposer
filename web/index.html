@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>发票拼版打印</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -13,7 +14,7 @@
     <div class="brand">
       <span class="logo" aria-hidden="true"></span>
       <div>
-        <h1>发票拼版打印 <span class="ver">v0.1.3</span></h1>
+        <h1>发票拼版打印 <span class="ver">v0.2.0</span></h1>
         <p>多张发票拼成 A4 双联，一页两张，对半裁开即可报销</p>
         <p class="meta">by coco · Two invoices per A4 sheet, exactly as they are — no cropping, no stretching, fully offline.</p>
       </div>
@@ -96,6 +97,7 @@
       <button class="btn primary" id="btnDownload">下载 PDF</button>
       <button class="btn ghost" id="btnOpen">新窗口打开</button>
       <button class="btn ghost" id="btnPrint">打印</button>
+      <button class="btn ghost" id="btnSystem">用系统程序打开</button>
       <span class="saved" id="savedPath"></span>
     </div>
   </section>
@@ -108,7 +110,7 @@
 <div class="modal-mask" id="helpMask" hidden>
   <div class="modal help" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1">
     <div class="modal-head">
-      <h3 id="helpTitle">发票拼版打印 <span class="ver">v0.1.3</span></h3>
+      <h3 id="helpTitle">发票拼版打印 <span class="ver">v0.2.0</span></h3>
       <button class="modal-close" id="helpClose" type="button" aria-label="关闭">×</button>
     </div>
 
@@ -134,9 +136,9 @@
 
         <ul class="facts">
           <li><span>作者</span>coco</li>
-          <li><span>版本</span>v0.1.3</li>
-          <li><span>形态</span>本地小程序，双击即用</li>
-          <li><span>联网</span>完全不联网</li>
+          <li><span>版本</span>v0.2.0</li>
+          <li><span>形态</span>绿色免安装，双击即用</li>
+          <li><span>联网</span>程序本身不联网</li>
           <li><span>收费</span>免费，无会员</li>
           <li><span>许可</span>MIT，已开源</li>
         </ul>
@@ -177,7 +179,7 @@
           <li><b>裁切线固定</b>：单张发票是 A5，正好等于 A4 对半分，裁切线恒在 <b>148.5 mm</b> 正中，
               调留白也不会移动</li>
           <li><b>奇数张</b>：末页下半联留空，不补白页、不居中凑数</li>
-          <li><b>不联网</b>：只绑定 <code>127.0.0.1</code>，不上传、不统计、不加载任何外部资源</li>
+          <li><b>不联网</b>：程序只绑定 <code>127.0.0.1</code>，不上传、不统计、不加载任何外部资源（窗口用的是系统 Edge 内核，Edge 自身可能有后台更新，与本工具无关）</li>
           <li><b>走干净</b>：关闭页面即退出服务并删除临时文件，不留后台进程</li>
         </ul>
 
@@ -193,12 +195,12 @@
       <section class="pane" data-pane="usage" hidden>
         <ol class="steps">
           <li>
-            <b>首次使用先装依赖</b>
-            <p>双击 <code>安装依赖.bat</code>，只装一个 PyMuPDF。装过一次就不用再装。</p>
-          </li>
-          <li>
-            <b>双击启动</b>
-            <p>双击 <code>启动.bat</code>，浏览器会自动打开。不想看到黑窗口就用 <code>静默启动.vbs</code>。</p>
+            <b>打开程序</b>
+            <p>
+              <b>绿色版</b>：下载 <code>发票拼版打印.exe</code>，放到任意文件夹（桌面也行），双击打开。
+              不需要装 Python，不需要装依赖。<br>
+              <b>源码版</b>：先双击一次 <code>安装依赖.bat</code>，之后双击 <code>启动.bat</code>。
+            </p>
           </li>
           <li>
             <b>把发票拖进来</b>
@@ -210,7 +212,8 @@
           </li>
           <li>
             <b>生成、预览、打印</b>
-            <p>点「生成拼版」，确认无误后下载或直接打印。<b>打印时选 A4、缩放选 100%，不要选「适合页面」。</b></p>
+            <p>点「生成拼版」，确认无误后下载或直接打印。<b>打印时选 A4、缩放选 100%，不要选「适合页面」。</b>
+              打印不听话时，点「用系统程序打开」，交给系统 PDF 阅读器去打印。</p>
           </li>
           <li>
             <b>裁开</b>
@@ -219,12 +222,44 @@
         </ol>
 
         <p class="note">
-          打印完直接关掉网页即可，服务会自动退出、临时文件自动删除。
+          打印完直接关掉窗口即可，服务会自动退出、临时文件自动删除。
+          首次运行 Windows 可能提示「未知发布者」，点「更多信息 → 仍要运行」。
         </p>
       </section>
 
       <!-- ---------------------------------------------------- 更新日志 -->
       <section class="pane" data-pane="log" hidden>
+        <section class="log-item">
+          <div class="log-head">
+            <b>v0.2.0</b>
+            <span>2026-12-10</span>
+            <em>绿色免安装</em>
+          </div>
+
+          <h4>新增</h4>
+          <ul>
+            <li><b>绿色免安装版</b>：下载一个 exe，双击就能用。不需要装 Python，不需要装依赖，不写注册表</li>
+            <li>用系统 Edge 的 <b>--app 模式</b>开独立窗口——没有地址栏、没有标签页，看起来就是一个普通软件；机器上没有 Edge 时自动退回默认浏览器</li>
+            <li>新增「<b>用系统程序打开</b>」按钮：交给系统 PDF 阅读器去打印，绕开浏览器打印的不确定性</li>
+            <li>启动失败会弹中文提示并写日志，不再是「双击没反应」</li>
+            <li>GitHub Actions 自动构建，打 tag 就出 exe 并挂到 release，附 SHA256 校验值</li>
+          </ul>
+
+          <h4>改进</h4>
+          <ul>
+            <li>端口改为系统自动分配，不再出现「端口全占用」这种看不懂的报错</li>
+            <li>成品另存到 exe 同目录的 <code>输出\</code>；目录不可写时退回「文档\发票拼版」</li>
+            <li>窗口图标与页面 favicon 统一</li>
+            <li>关窗口时的连接中断不再往日志里刷 traceback</li>
+          </ul>
+
+          <h4>说明</h4>
+          <ul>
+            <li>exe 未做代码签名，首次运行 Windows 会提示「未知发布者」，点「更多信息 → 仍要运行」即可</li>
+            <li>程序本身不联网；窗口用的是系统 Edge 内核，Edge 自身可能有后台更新，与本工具无关</li>
+          </ul>
+        </section>
+
         <section class="log-item">
           <div class="log-head">
             <b>v0.1.3</b>

@@ -3,5 +3,7 @@
 *.cmd text eol=crlf
 # 静默启动.vbs 是 UTF-16LE + BOM，必须按二进制原样保存
 *.vbs binary
+*.ico binary
+*.png binary
 
 * text=auto

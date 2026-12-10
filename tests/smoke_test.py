@@ -292,7 +292,7 @@ def main():
 
     # ---------------------------------------------------------- 版本一致
     print("\n[7] 版本一致性与说明窗")
-    check("后端版本 v0.1.3", config.APP_VERSION == "v0.1.3", config.APP_VERSION)
+    check("后端版本 v0.2.0", config.APP_VERSION == "v0.2.0", config.APP_VERSION)
     html = io.open(os.path.join(here, "web", "index.html"), encoding="utf-8").read()
     check("界面版本徽标与后端一致",
           ('<span class="ver">%s</span>' % config.APP_VERSION) in html)
@@ -326,6 +326,39 @@ def main():
     check("仓库有 LICENSE", os.path.isfile(lic))
     if os.path.isfile(lic):
         check("许可是 MIT", "MIT License" in io.open(lic, encoding="utf-8").read())
+
+    # ---------------------------------------------------------- 绿色版配套
+    print("\n[8] 绿色免安装配套")
+    check("config 区分源码/打包两种形态", hasattr(config, "FROZEN"))
+    check("源码运行时 FROZEN 为假", config.FROZEN is False)
+    check("WEB_DIR 指向存在的目录", os.path.isdir(config.WEB_DIR))
+    check("输出目录可用", bool(config.OUTPUT_DIR))
+
+    fav = os.path.join(config.WEB_DIR, "favicon.ico")
+    check("有 favicon.ico（Edge 窗口图标来源）", os.path.isfile(fav),
+          "%.1f KB" % (os.path.getsize(fav) / 1024.0) if os.path.isfile(fav) else "缺失")
+    check("页面引用了 favicon", 'rel="icon" href="/favicon.ico"' in html)
+
+    check("界面有「用系统程序打开」按钮", 'id="btnSystem"' in html)
+    srv_src = io.open(os.path.join(here, "invoice_imposer", "server.py"), encoding="utf-8").read()
+    check("服务端注册了 /api/open", '"/api/open"' in srv_src)
+    check("断连不再刷 traceback", "ConnectionResetError" in srv_src)
+
+    app_src = io.open(os.path.join(here, "app.py"), encoding="utf-8").read()
+    check("启动器会尝试 Edge --app 窗口", "--app=" in app_src)
+    check("找不到 Edge 时退回浏览器", "webbrowser.open" in app_src)
+    check("打包后出错会弹窗而不是静默", "MessageBoxW" in app_src)
+    check("说明窗使用方法区分绿色版/源码版", "绿色版" in html and "源码版" in html)
+
+    spec = os.path.join(here, "build", "invoice_imposer.spec")
+    check("有 PyInstaller 打包配置", os.path.isfile(spec))
+    if os.path.isfile(spec):
+        text = io.open(spec, encoding="utf-8").read()
+        check("打包不用 UPX（降误报）", "upx=False" in text)
+        check("打包为无控制台单文件", "console=False" in text)
+        check("打包带版本信息", "version_info.txt" in text)
+    check("有 CI 构建工作流",
+          os.path.isfile(os.path.join(here, ".github", "workflows", "build.yml")))
 
     # ---------------------------------------------------------- 结果
     print("\n" + "=" * 64)

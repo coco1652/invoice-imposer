@@ -9,6 +9,7 @@ import mimetypes
 import os
 import re
 import shutil
+import sys
 import time
 import traceback
 import urllib.parse
@@ -125,10 +126,13 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             return self._serve_static("index.html")
         if path == "/favicon.ico":
-            self.send_response(204)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return
+            # Edge --app 窗口的图标取自页面 favicon，所以这里要真的给出文件
+            if not os.path.isfile(os.path.join(config.WEB_DIR, "favicon.ico")):
+                self.send_response(204)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            return self._serve_static("favicon.ico")
         if path == "/api/health":
             return self._json({"ok": True, "port": self.state.port})
         if path.startswith("/api/preview/"):
@@ -162,6 +166,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True})
             if path == "/api/remove":
                 return self._handle_remove()
+            if path == "/api/open":
+                return self._handle_open()
             return self._error("接口不存在", 404)
         except Exception:
             traceback.print_exc()
@@ -284,6 +290,32 @@ class Handler(BaseHTTPRequestHandler):
         self.state.session.remove_file(payload.get("id", ""))
         return self._json({"ok": True})
 
+    # ------------------------------------------------------------ 用系统程序打开
+    def _handle_open(self):
+        """调用系统默认 PDF 阅读器打开结果。
+
+        内嵌窗口里 window.print() 的行为不完全可控，留这条「绕开浏览器直接打印」的路。
+        只接受本会话生成的文件，路径由服务端自己拼，不接受客户端传路径。
+        """
+        try:
+            payload = json.loads(self._read_body(65536) or b"{}")
+        except Exception:
+            return self._error("请求格式错误")
+
+        job = self.state.session.get_job(payload.get("id", ""))
+        if not job or not os.path.isfile(job["path"]):
+            return self._error("结果已失效，请重新生成", 404)
+
+        try:
+            if os.name == "nt":
+                os.startfile(job["path"])            # noqa: S606 只打开本会话产物
+            else:
+                import subprocess
+                subprocess.Popen(["xdg-open", job["path"]])
+        except Exception:
+            return self._error("没能调起系统程序，请改用「下载 PDF」")
+        return self._json({"ok": True})
+
     # ------------------------------------------------------------ 拼版
     def _handle_merge(self):
         try:
@@ -350,8 +382,20 @@ class Handler(BaseHTTPRequestHandler):
         })
 
 
+class QuietServer(ThreadingHTTPServer):
+    """关窗口时浏览器会掐断在途连接，这类断连不是错误，别往日志里刷 traceback。"""
+
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def make_server(session, port):
-    server = ThreadingHTTPServer((config.HOST, port), Handler)
+    server = QuietServer((config.HOST, port), Handler)
     server.daemon_threads = True
     server.state = State(session)
     server.state.port = server.server_address[1]

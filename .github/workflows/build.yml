@@ -1,0 +1,80 @@
+name: build-windows
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r build/requirements-build.txt
+
+      - name: 生成图标
+        run: python tools/make_icon.py
+
+      - name: 跑冒烟测试
+        run: python tests/smoke_test.py
+
+      - name: 打包单文件 exe
+        run: python -m PyInstaller build/invoice_imposer.spec --noconfirm --workpath .build-tmp --distpath dist
+
+      - name: 计算 SHA256
+        shell: pwsh
+        run: |
+          $exe = "dist/发票拼版打印.exe"
+          $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
+          $size = [math]::Round((Get-Item $exe).Length / 1MB, 1)
+          "体积: $size MB" | Out-Host
+          "SHA256: $hash" | Out-Host
+          "$hash  发票拼版打印.exe" | Out-File -Encoding ascii dist/sha256.txt
+          "体积 $size MB" | Out-File -Encoding utf8 -Append dist/build-info.txt
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: fapiao-imposer-windows-x64
+          path: |
+            dist/发票拼版打印.exe
+            dist/sha256.txt
+          if-no-files-found: error
+
+      - name: 发布到 Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/发票拼版打印.exe
+            dist/sha256.txt
+          fail_on_unmatched_files: true
+          append_body: true
+          body: |
+
+            ---
+
+            ### 下载即用（Windows 64 位）
+
+            下载下面的 **发票拼版打印.exe**，放到任意文件夹（桌面也行），双击打开。
+            不需要安装 Python，不需要装任何依赖。
+
+            校验值在同目录的 `sha256.txt` 里，可在 PowerShell 里核对：
+
+            ```powershell
+            Get-FileHash .\发票拼版打印.exe -Algorithm SHA256
+            ```

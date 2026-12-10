@@ -26,6 +26,7 @@
     btnDownload: $("btnDownload"),
     btnOpen: $("btnOpen"),
     btnPrint: $("btnPrint"),
+    btnSystem: $("btnSystem"),
     savedPath: $("savedPath"),
     toast: $("toast"),
     btnHelp: $("btnHelp"),
@@ -432,6 +433,21 @@
     } catch (e) { /* 落到下面的兜底 */ }
     window.open(current.previewUrl, "_blank");
     toast("已在新窗口打开，按 Ctrl+P 打印");
+  });
+
+  /* 内嵌窗口里打印不一定听话，留一条「交给系统 PDF 阅读器」的路 */
+  el.btnSystem.addEventListener("click", function () {
+    if (!current) return;
+    fetch("/api/open", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: current.jobId })
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (!data.ok) toast(data.error || "没能打开", true);
+      })
+      .catch(function () { toast("没能打开，请改用「下载 PDF」", true); });
   });
 
   /* ------------------------------------------------------------ 说明窗 */

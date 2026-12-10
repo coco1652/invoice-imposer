@@ -1,6 +1,6 @@
 # 本地发票拼版打印工具 —— 实现说明
 
-**v0.1.3 · by coco**
+**v0.2.0 · by coco**
 Two invoices per A4 sheet, exactly as they are — no cropping, no stretching, fully offline.
 
 > 目标：双击即用、完全本地、不上传外网，把 N 张发票 PDF 拼成 A4 纵向「上下两联」的单个 PDF，供预览、下载、打印。
@@ -153,7 +153,7 @@ y = 槽y + (槽高 - h) / 2                  # 垂直居中
 
 ## 5. 界面与版本
 
-- 顶栏显示 **v0.1.3**、作者 **coco**，以及一句英文简介
+- 顶栏显示 **v0.2.0**、作者 **coco**，以及一句英文简介
 - 右上角「使用说明」「更新日志」两个入口，打开同一个说明窗的不同分页
 
 ### 说明窗（v0.1.2）
@@ -273,6 +273,55 @@ PyMuPDF 的 `Page` 用屏幕坐标系（原点左上、y 向下）。按 PDF 原
 - README 写清「为什么做 / 特性 / 快速开始 / 项目结构 / 测试 / 欢迎一起开发 / 已知限制」
 - 仓库不含真实发票样本（含姓名、证件号、银行卡号），`.gitignore` 排除根目录 `/*.pdf`
 - 已在引言页与 README 两处放协作邀请与仓库地址
+
+## 11.2 绿色免安装版（v0.2.0）
+
+目标：普通用户下载一个文件、双击就能用，不需要装 Python。
+
+### 体积账（打包前实测）
+
+| 组成 | 大小 | 处置 |
+|---|---|---|
+| `mupdfcpp64.dll` | 26 MB | 必须带 |
+| `_mupdf.pyd` | 13 MB | 必须带 |
+| `mupdf-devel/` | 6.7 MB | 运行时用不到，剔除 |
+| `__pycache__` | 4.9 MB | 剔除 |
+| pip / google / packaging | 16 MB | 开发期依赖，不进包 |
+| 前端 `web/` | 52 KB | 几乎不占 |
+
+最终单文件 exe **27 MB**，冷启动到服务就绪 **0.82 秒**（实测，SSD）。
+
+### 界面形态：为什么用 Edge `--app` 而不是 pywebview
+
+| | Edge `--app` | pywebview |
+|---|---|---|
+| 体积 | +0 | +10 MB（pythonnet + CLR） |
+| 退出逻辑 | 复用现有心跳 + pagehide | 要重写 |
+| 打包风险 | 无 | onefile 下 CLR 偶发初始化失败 |
+| 任务管理器 | 显示 msedge.exe | 显示自己的 exe |
+
+选 Edge `--app`。关键点：**必须带 `--user-data-dir`**，否则 Edge 会把窗口塞进用户已有的浏览器进程，
+我们启动的进程立刻退出，既拿不到「窗口关闭」信号，用户的扩展也可能注入页面把它弄坏。
+
+Edge 偶尔会把窗口移交后自身退出，所以启动后有 5 秒 `EDGE_HANDOFF_GRACE` 观察期：
+进程很快退出就说明是移交，改用心跳判定；进程还活着就用进程退出判定。
+
+### 降误报的几条措施
+
+- **不用 UPX**（`upx=False`）——UPX 压缩是误报的头号诱因
+- 写完整 `version_info.txt`：公司名、产品名、版本、版权、原始文件名
+- 剔除 tkinter / unittest / sqlite3 / numpy 等无关模块，减少启发式命中面
+- 单文件而非自解压脚本；不写注册表、不装服务、不留后台进程
+- 同时提供源码运行方式，被误报拦住的用户可以直接跑源码
+
+### 其他改动
+
+- 端口改为系统自动分配（`port=0`），不再有「端口全占用」这种用户看不懂的报错
+- 输出目录：exe 同目录 `输出\`；不可写（如放在 Program Files）退回 `文档\发票拼版`
+- 新增 `/api/open`：调 `os.startfile` 交给系统 PDF 阅读器，绕开内嵌窗口打印的不确定性
+- `QuietServer` 吞掉关窗口时的 `ConnectionResetError`，日志不再刷 traceback
+- 打包后无控制台，启动异常弹 `MessageBoxW` 并写 `%TEMP%\invoice_imposer\crash.log`
+- 图标由 `tools/make_icon.py` 纯标准库生成（512 超采样 + 箱式降采样），不依赖 Pillow
 
 ## 12. 明确不做
 

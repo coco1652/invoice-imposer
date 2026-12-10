@@ -9,6 +9,11 @@ __pycache__/
 .tmp/
 *.part
 
+# ---- 打包产物（build/ 是源码目录，不要和 PyInstaller 的 workpath 混用）----
+dist/
+.build-tmp/
+*.spec.bak
+
 # ---- 本地发票样本 ----
 # 工作区根目录的发票 PDF 含真实姓名、证件号、银行卡号，不入库。
 # 冒烟测试在缺少样本时会自动跳过「真实发票」相关用例。
